@@ -378,13 +378,13 @@ class CompanyReadTest extends TestCase
             ->assertSessionHasErrors('site');
     }
 
-    public function test_owners_are_equal_and_can_only_transfer_their_own_membership(): void
+    public function test_owners_are_equal_and_can_only_relinquish_their_own_membership(): void
     {
         $otherCharacterId = $this->createCharacter($this->otherUserId, '_co_owner');
         $this->actingAs(User::findOrFail($this->userId));
 
         $this->post('/company/'.$this->companyId.'/owners', ['character_id' => $otherCharacterId])
-            ->assertRedirect('/company/view/'.$this->companyId);
+            ->assertRedirectContains('/company/view/'.$this->companyId);
         $otherOwnerId = (int) DB::table('company_owners')
             ->where('company_id', $this->companyId)
             ->where('character_id', $otherCharacterId)
@@ -394,14 +394,26 @@ class CompanyReadTest extends TestCase
             ->where('character_id', $this->characterId)
             ->value('id');
 
-        $this->post('/company/'.$this->companyId.'/owners/'.$otherOwnerId.'/transfer', [
-            'target_owner_id' => $ownOwnerId,
+        $this->delete('/company/'.$this->companyId.'/owners/'.$otherOwnerId, [
+            'confirmed' => 1,
         ])->assertForbidden();
 
-        $this->post('/company/'.$this->companyId.'/owners/'.$ownOwnerId.'/transfer', [
-            'target_owner_id' => $otherOwnerId,
-        ])->assertRedirect('/company/view/'.$this->companyId);
+        $this->delete('/company/'.$this->companyId.'/owners/'.$ownOwnerId)
+            ->assertSessionHasErrors('confirmed');
+        $this->assertDatabaseHas('company_owners', ['id' => $ownOwnerId]);
+        $this->delete('/company/'.$this->companyId.'/owners/'.$ownOwnerId, [
+            'confirmed' => 1,
+        ])->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseMissing('company_owners', ['id' => $ownOwnerId]);
+        $this->assertDatabaseHas('company_owners', ['id' => $otherOwnerId]);
+        $this->assertSame(1, DB::table('company_owners')->where('company_id', $this->companyId)->count());
+        $this->assertDatabaseHas('company_role_events', [
+            'company_id' => $this->companyId, 'character_id' => $this->characterId,
+            'action' => 'relinquished', 'acted_by_user_id' => $this->userId,
+        ]);
+        $this->actingAs(User::findOrFail($this->otherUserId))
+            ->delete('/company/'.$this->companyId.'/owners/'.$otherOwnerId, ['confirmed' => 1])
+            ->assertSessionHasErrors('ownership');
         $this->assertDatabaseHas('company_owners', ['id' => $otherOwnerId]);
     }
 

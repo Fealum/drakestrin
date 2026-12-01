@@ -22,17 +22,17 @@
             <li>
                 <a href="{{ route('user.character', $owner->character) }}">{{ $owner->character?->name ?? 'Unbekannter Charakter' }}</a>
                 @if (auth()->check() && (int) $owner->character?->user_id === (int) auth()->id() && $company->owners->count() > 1)
-                <form class="company-inline-form" action="{{ route('company.owner.transfer', ['company' => $company, 'owner' => $owner]) }}" method="post">
-                    @csrf
-                    <label>Eigentum übertragen an
-                        <select name="target_owner_id">
-                            @foreach ($company->owners->where('id', '!=', $owner->id) as $targetOwner)
-                            <option value="{{ $targetOwner->id }}">{{ $targetOwner->character?->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <button type="submit">Übertragen</button>
-                </form>
+                <x-icon-dialog id="company-leave-owner-{{ $owner->id }}" icon="delete" label="Als Eigentümer ausscheiden" :danger="true" :open="old('_company_dialog') === 'company-leave-owner-'.$owner->id">
+                    <form action="{{ route('company.owner.destroy', ['company' => $company, 'owner' => $owner]) }}" method="post">
+                        @csrf @method('delete')
+                        <input type="hidden" name="_company_dialog" value="company-leave-owner-{{ $owner->id }}">
+                        <p>Dieser Charakter verliert seine Eigentümerrechte. Die übrigen Eigentümer bleiben unverändert.</p>
+                        <label><input type="checkbox" name="confirmed" value="1" required>
+                            {{ $owner->character->name }} soll als Eigentümer ausscheiden.
+                        </label>
+                        <x-button type="submit">Ausscheiden bestätigen</x-button>
+                    </form>
+                </x-icon-dialog>
                 @endif
             </li>
             @endforeach

@@ -187,7 +187,7 @@ Route::controller(CompanyManagementController::class)->group(function () {
     Route::post('/company/{company}/representatives', 'storeRepresentative')->name('company.representative.store');
     Route::delete('/company/{company}/representatives/{representative}', 'destroyRepresentative')->name('company.representative.destroy');
     Route::post('/company/{company}/owners', 'storeOwner')->name('company.owner.store');
-    Route::post('/company/{company}/owners/{owner}/transfer', 'transferOwner')->name('company.owner.transfer');
+    Route::delete('/company/{company}/owners/{owner}', 'destroyOwner')->name('company.owner.destroy');
 });
 
 Route::put('/company/{company}/sites/{site}/inventory', [CompanyInventoryController::class, 'update'])

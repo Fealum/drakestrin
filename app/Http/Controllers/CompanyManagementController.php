@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Economy\LeaveCompanyOwnershipRequest;
 use App\Http\Requests\Economy\StoreCompanyRepresentativeRequest;
 use App\Http\Requests\Economy\StoreCompanyRequest;
 use App\Http\Requests\Economy\UpdateCompanyRequest;
@@ -19,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CompanyManagementController extends Controller
@@ -125,33 +127,32 @@ class CompanyManagementController extends Controller
                 Rule::unique('company_representatives', 'character_id')->where('company_id', $company->id),
             ],
         ]);
-        $owner = $company->owners()->create([
-            'character_id' => (int) $data['character_id'],
-            'added_by_user_id' => $request->user()->id,
-        ]);
-        $this->recordRoleEvent($company, $owner->character_id, 'owner', 'appointed', $request);
+        DB::transaction(function () use ($company, $data, $request) {
+            $company = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            $this->authorize('manageOwners', $company);
+            $owner = $company->owners()->create([
+                'character_id' => (int) $data['character_id'],
+                'added_by_user_id' => $request->user()->id,
+            ]);
+            $this->recordRoleEvent($company, $owner->character_id, 'owner', 'appointed', $request);
+        });
 
         return redirect()->route('company.view', ['company' => $company->id]);
     }
 
-    public function transferOwner(Request $request, Company $company, CompanyOwner $owner): RedirectResponse
+    public function destroyOwner(LeaveCompanyOwnershipRequest $request, Company $company, CompanyOwner $owner): RedirectResponse
     {
         abort_unless((int) $owner->company_id === (int) $company->id, 404);
-        $owner->loadMissing('character');
-        abort_unless((int) $owner->character?->user_id === (int) $request->user()->id, 403);
-        $data = $request->validate([
-            'target_owner_id' => [
-                'required',
-                'integer',
-                Rule::exists('company_owners', 'id')->where('company_id', $company->id),
-                Rule::notIn([$owner->id]),
-            ],
-        ]);
-        $target = $company->owners()->findOrFail((int) $data['target_owner_id']);
-
         DB::transaction(function () use ($company, $owner, $request) {
-            $this->recordRoleEvent($company, $owner->character_id, 'owner', 'transferred', $request);
-
+            Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            $owner = $company->owners()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $owner->character?->user_id === (int) $request->user()->id, 403);
+            if ($company->owners()->count() <= 1) {
+                throw ValidationException::withMessages([
+                    'ownership' => 'Der letzte Eigentümer kann nicht ausscheiden. Ernenne zuerst einen weiteren Eigentümer.',
+                ]);
+            }
+            $this->recordRoleEvent($company, $owner->character_id, 'owner', 'relinquished', $request);
             $owner->delete();
         });
 
