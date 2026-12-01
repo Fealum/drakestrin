@@ -9,8 +9,8 @@
         <form class="dictionary-key-result-form" action="{{ route('dictionary.create_key', $word) }}" method="post">
             @csrf
             <input type="hidden" name="word" value="{{ $result->id }}" />
-            <button type="submit" name="bijective" value="0">Einfach verknüpfen</button>
-            <button type="submit" name="bijective" value="1">Bijektiv verknüpfen</button>
+            <x-button type="submit" name="bijective" value="0">Einfach verknüpfen</x-button>
+            <x-button type="submit" name="bijective" value="1">Bijektiv verknüpfen</x-button>
         </form>
     </li>
     @empty

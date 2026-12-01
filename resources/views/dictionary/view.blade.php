@@ -1,11 +1,14 @@
-<x-main-layout :title="'Wort: »'.$word->word.'«'" css="dictionary">
+@php($translations = $word->translationKeysFrom->pluck('toWord.word')->filter()->unique()->take(5))
+<x-main-layout :title="'Wort: »'.$word->word.'«'" css="dictionary"
+    :description="$translations->isEmpty() ? 'Der Eintrag »'.$word->word.'« im Diktionar von Drachenstein.' : '»'.$word->word.'« im Diktionar von Drachenstein. Übersetzungen: '.$translations->join(', ').'.'"
+    :canonical="\App\Support\Seo::url('dictionary.view', $word)">
     <p>
         {{ $word->wordType?->name }}.
         @if ($canEdit)
-        <a href="{{ route('dictionary.edit', $word) }}" class="option edit" title="Wort bearbeiten">Wort bearbeiten</a>
+        <x-icon-action icon="edit" label="Wort bearbeiten" :href="route('dictionary.edit', $word)" />
         @endif
         @if ($canDelete)
-        <a href="{{ route('dictionary.delete', $word) }}" class="option delete" title="Wort löschen">Wort löschen</a>
+        <x-icon-action icon="delete" label="Wort löschen" :href="route('dictionary.delete', $word)" />
         @endif
     </p>
 
@@ -24,12 +27,12 @@
             <a href="{{ route('dictionary.view', $key->toWord) }}">{{ $key->toWord->word }}</a>,
             <em>{{ $key->toWord->wordType?->name }}</em>.
             @if ($canDelete)
-            <a href="{{ route('dictionary.delete_key', $key) }}" class="option delete" title="Verknüpfung löschen">Verknüpfung löschen</a>
+            <x-icon-action icon="delete" label="Verknüpfung löschen" :href="route('dictionary.delete_key', $key)" />
             @endif
         </li>
         @endforeach
         @if ($canCreate)
-        <li><a href="{{ route('dictionary.create_key', $word) }}" class="option create" title="Neue Verknüpfung erstellen">Neue Verknüpfung erstellen</a></li>
+        <li><x-icon-action icon="create" label="Neue Verknüpfung erstellen" :href="route('dictionary.create_key', $word)" /></li>
         @endif
     </ol>
     @endif

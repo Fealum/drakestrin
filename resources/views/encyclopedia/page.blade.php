@@ -1,13 +1,13 @@
 <x-main-layout :title="$page->title" css="encyclopedia_view">
     <p>
     @permission('createEncyclopedia', $page)
-    <a href="{{ route('encyclopedia.create', $page) }}" class="option create" title="Unterseite erstellen">Unterseite erstellen</a>
+    <x-icon-action icon="create" label="Unterseite erstellen" :href="route('encyclopedia.create', $page)" />
     @endpermission
     @permission('editEncyclopedia', $page, auth()->user())
-    <a href="{{ route('encyclopedia.edit', $page) }}" class="option edit" title="bearbeiten">bearbeiten</a>
+    <x-icon-action icon="edit" label="bearbeiten" :href="route('encyclopedia.edit', $page)" />
     @endpermission
     @permission('deleteEncyclopedia', $page, auth()->user())
-    <a href="{{ route('encyclopedia.delete', $page) }}" class="option delete" title="löschen">löschen</a>
+    <x-icon-action icon="delete" label="löschen" :href="route('encyclopedia.delete', $page)" />
     @endpermission
     </p>
     {!! $page->textFormatted !!}

@@ -21,7 +21,7 @@
             @foreach($poll->options as $option)
             <label><input type="{{ $poll->max_choices === 1 ? 'radio' : 'checkbox' }}" name="options[]" value="{{ $option->id }}"> {{ $option->label }}</label>
             @endforeach
-            <button type="submit">Abstimmen</button>
+            <x-button type="submit">Abstimmen</x-button>
         </form>
     @endif
     @if($poll->closes_at)<p><small>Abstimmungsschluss: <x-datetime :time="\Illuminate\Support\Carbon::createFromTimestamp($poll->closes_at)" /></small></p>@endif

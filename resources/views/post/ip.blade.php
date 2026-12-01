@@ -90,10 +90,10 @@
             <table class="ip-table" x-data="sortableIpTable(@js($authorIpRows), 'post_count')">
                 <thead>
                     <tr>
-                        <th><button type="button" x-on:click="sort('ip')">IP-Adresse<span x-text="marker('ip')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('post_count')">Anzahl der Beiträge<span x-text="marker('post_count')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('first_post_time')">zuerst verwendet<span x-text="marker('first_post_time')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('last_post_time')">zuletzt verwendet<span x-text="marker('last_post_time')"></span></button></th>
+                        <th><x-button variant="plain" x-on:click="sort('ip')">IP-Adresse<span x-text="marker('ip')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('post_count')">Anzahl der Beiträge<span x-text="marker('post_count')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('first_post_time')">zuerst verwendet<span x-text="marker('first_post_time')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('last_post_time')">zuletzt verwendet<span x-text="marker('last_post_time')"></span></x-button></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -124,10 +124,10 @@
             <table class="ip-table" x-data="sortableIpTable(@js($sameIpUserRows), 'post_count')">
                 <thead>
                     <tr>
-                        <th><button type="button" x-on:click="sort('label')">Nutzer<span x-text="marker('label')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('post_count')">Anzahl der Beiträge<span x-text="marker('post_count')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('first_post_time')">zuerst verwendet<span x-text="marker('first_post_time')"></span></button></th>
-                        <th><button type="button" x-on:click="sort('last_post_time')">zuletzt verwendet<span x-text="marker('last_post_time')"></span></button></th>
+                        <th><x-button variant="plain" x-on:click="sort('label')">Nutzer<span x-text="marker('label')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('post_count')">Anzahl der Beiträge<span x-text="marker('post_count')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('first_post_time')">zuerst verwendet<span x-text="marker('first_post_time')"></span></x-button></th>
+                        <th><x-button variant="plain" x-on:click="sort('last_post_time')">zuletzt verwendet<span x-text="marker('last_post_time')"></span></x-button></th>
                     </tr>
                 </thead>
                 <tbody>

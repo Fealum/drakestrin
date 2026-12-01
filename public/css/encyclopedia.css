@@ -54,7 +54,7 @@ main > ol > li > img {
 
 main > ol > li > a, main > ol > li > a:active, main > ol > li > a:visited {
 	grid-area: title;
-	color: #d40000;
+	color: var(--color-red);
 	font-size: 1.5rem;
 	background: none;
 }
@@ -63,7 +63,7 @@ main > ol > li > a:focus, main > ol > li > a:hover {
 	background: none;
 	text-decoration: underline;
 	text-decoration-color: #000;
-	color: #ff0000;
+	color: var(--color-red);
 }
 
 main > ol > li::after {

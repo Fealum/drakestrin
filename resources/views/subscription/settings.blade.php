@@ -14,6 +14,6 @@
                 @endforeach
             </select>
         </p>
-        <button type="submit" class="fa fa-save"> Einstellungen speichern</button>
+        <x-button type="submit" icon="save">Einstellungen speichern</x-button>
     </form>
 </x-main-layout>

@@ -11,9 +11,9 @@
     <header>
         <strong>{{ match($type) { 'message' => 'Text', 'transfer' => 'Übergabe', 'scene_transition' => 'Szene', 'poll' => 'Umfrage', default => 'Baustein' } }}</strong>
         <template x-if="true"><span class="composer-arrows">
-        <button type="submit" formnovalidate name="intent" data-direction="up" value="{{ $previousTarget !== null ? 'move:'.$index.':'.$previousTarget : '' }}" @disabled($previousTarget === null) title="Nach oben verschieben" aria-label="Nach oben verschieben"><span class="option move-up" aria-hidden="true"></span></button>
-        <button type="submit" formnovalidate name="intent" data-direction="down" value="{{ $nextTarget !== null ? 'move:'.$index.':'.$nextTarget : '' }}" @disabled($nextTarget === null) title="Nach unten verschieben" aria-label="Nach unten verschieben"><span class="option move-down" aria-hidden="true"></span></button>
-        <button type="submit" formnovalidate name="intent" value="remove:{{ $index }}" class="composer-remove" @disabled(!($removableElements[$index] ?? false)) title="{{ ($removableElements[$index] ?? false) ? 'Baustein entfernen' : 'Dieser Baustein wird für den Szenenaufbau benötigt' }}" aria-label="Baustein entfernen"><span class="option delete" aria-hidden="true"></span></button>
+        <x-icon-action type="submit" icon="move-up" label="Nach oben verschieben" formnovalidate name="intent" data-direction="up" :value="$previousTarget !== null ? 'move:'.$index.':'.$previousTarget : ''" :disabled="$previousTarget === null" />
+        <x-icon-action type="submit" icon="move-down" label="Nach unten verschieben" formnovalidate name="intent" data-direction="down" :value="$nextTarget !== null ? 'move:'.$index.':'.$nextTarget : ''" :disabled="$nextTarget === null" />
+        <x-icon-action type="submit" icon="delete" label="Baustein entfernen" formnovalidate name="intent" value="remove:{{ $index }}" class="composer-remove" :disabled="!($removableElements[$index] ?? false)" :title="($removableElements[$index] ?? false) ? 'Baustein entfernen' : 'Dieser Baustein wird für den Szenenaufbau benötigt'" />
         </span></template>
         <noscript>
             <label for="move-{{ $index }}">Position <select id="move-{{ $index }}" name="move_targets[{{ $index }}]">
@@ -27,7 +27,7 @@
     <div class="composer-element-content">
     @unless($type === 'message')
     <details class="composer-element-editor" @if(!$preview || $errors->any()) open @endif data-ready="{{ $preview ? 1 : 0 }}">
-        <summary title="Bearbeiten"><span class="option edit" aria-hidden="true"></span><span class="sr-only">Bearbeiten</span></summary>
+        <summary title="Bearbeiten"><x-icon name="edit" /><span class="sr-only">Bearbeiten</span></summary>
         <div class="composer-element-fields">
     @endunless
     @if($type === 'message')
@@ -47,7 +47,7 @@
         <fieldset class="composer-scene-location" x-data="locationPicker" data-index="{{ $index }}" data-search-url="{{ route('draft.locations') }}">
             <legend>Ort</legend>
             <div class="composer-location-search"><label for="location-query-{{ $index }}" class="sr-only">Ort suchen</label><input type="search" id="location-query-{{ $index }}" name="elements[{{ $index }}][location_query]" maxlength="100" placeholder="Ort suchen" value="{{ $element['location_query'] ?? '' }}" x-ref="query" x-on:input.stop="scheduleSearch" x-on:change.stop x-on:keydown.enter.prevent="search(1)">
-                <button type="submit" formnovalidate name="intent" value="location_search:{{ $index }}:1" x-on:click.prevent="search(1)" title="Orte suchen"><span class="fa fa-search" aria-hidden="true"></span></button>
+                <x-icon-action type="submit" icon="search" label="Orte suchen" formnovalidate name="intent" value="location_search:{{ $index }}:1" x-on:click.prevent="search(1)" />
             </div>
             <span role="status" x-text="status"></span>
             <div x-ref="results">@include('draft._locations', ['choices' => $locationChoices[$index], 'selected' => $element['location_id'] ?? null])</div>
@@ -56,7 +56,7 @@
             <label class="sr-only" for="scene-time-{{ $index }}">Zeit</label>
             <input id="scene-time-{{ $index }}" type="datetime-local" required name="elements[{{ $index }}][story_at]" value="{{ is_numeric($element['story_at'] ?? null) ? \Illuminate\Support\Carbon::createFromTimestamp((int) $element['story_at'], config('app.timezone'))->format('Y-m-d\TH:i') : ($element['story_at'] ?? '') }}">
         </fieldset>
-        <noscript><button type="submit" formnovalidate name="intent" value="save">Szenenkontext übernehmen</button></noscript>
+        <noscript><x-button type="submit" formnovalidate name="intent" value="save">Szenenkontext übernehmen</x-button></noscript>
     @elseif($type === 'poll')
         <fieldset><legend>Frage</legend>
             <label class="sr-only" for="poll-question-{{ $index }}">Frage</label>
@@ -68,11 +68,11 @@
             <li>
                 <label class="sr-only" for="poll-option-{{ $index }}-{{ $optionIndex }}">Antwort {{ $optionIndex + 1 }}</label>
                 <input id="poll-option-{{ $index }}-{{ $optionIndex }}" name="elements[{{ $index }}][options][{{ $optionIndex }}]" maxlength="255" value="{{ $option }}">
-                @if(count($element['options'] ?? []) > 2)<button type="submit" formnovalidate name="intent" value="remove_poll_option:{{ $index }}:{{ $optionIndex }}" title="Antwort entfernen" aria-label="Antwort {{ $optionIndex + 1 }} entfernen"><span class="option delete" aria-hidden="true"></span></button>@endif
+                @if(count($element['options'] ?? []) > 2)<x-icon-action type="submit" icon="delete" :label="'Antwort '.($optionIndex + 1).' entfernen'" title="Antwort entfernen" formnovalidate name="intent" value="remove_poll_option:{{ $index }}:{{ $optionIndex }}" />@endif
             </li>
         @endforeach
         </ol>
-        <button type="submit" formnovalidate name="intent" value="add_poll_option:{{ $index }}"><span class="fa fa-plus" aria-hidden="true"></span> Antwort hinzufügen</button>
+        <x-button type="submit" variant="plain" icon="plus" formnovalidate name="intent" value="add_poll_option:{{ $index }}">Antwort hinzufügen</x-button>
         </fieldset>
         <fieldset><legend>Abstimmung</legend>
             <label><input type="radio" name="elements[{{ $index }}][visibility]" value="anonymous" @checked(($element['visibility'] ?? 'anonymous') === 'anonymous')> Anonym</label>
@@ -89,7 +89,7 @@
         <div class="composer-transfer-steps">
             <div>
                 <x-entity-picker :name="'elements['.$index.'][source]'" :id="'transfer-source-'.$index" legend="Von" :options="$transferPickers[$index]['sourceOptions']" :value="$sourceValue" input-class="composer-transfer-source" />
-                <noscript><button type="submit" formnovalidate name="intent" value="save">Quelle übernehmen</button></noscript>
+                <noscript><x-button type="submit" formnovalidate name="intent" value="save">Quelle übernehmen</x-button></noscript>
             </div>
             <div class="composer-transfer-inventories">
                 @foreach($characters as $character)

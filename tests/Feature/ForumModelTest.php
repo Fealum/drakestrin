@@ -793,6 +793,9 @@ class ForumModelTest extends TestCase
         $filterResponse = $this->get('/board/filter/date_last:1d');
 
         $filterResponse->assertOk();
+        $filterResponse->assertSee('<form id="filter" role="search"', false);
+        $filterResponse->assertSee('<nav class="pagination" aria-label="Seiten">', false);
+        $filterResponse->assertSee('<em aria-current="page">1</em>', false);
         $filterResponse->assertSee('Forum');
         $filterResponse->assertSee($this->prefix.'_thread');
         $filterResponse->assertSee($this->prefix.'_character');
@@ -3294,7 +3297,7 @@ class ForumModelTest extends TestCase
         ], 0);
         $response = $this->get(route('thread.view', $this->threadId))->assertOk()
             ->assertSee('class="composer-author-name"', false)
-            ->assertSee('class="composer-save"', false)->assertSee('class="composer-publish"', false)
+            ->assertSee('class="button composer-save"', false)->assertSee('class="button button--primary composer-publish"', false)
             ->assertSee('<legend>Von</legend>', false)->assertSee('<legend>An</legend>', false);
         $document = new \DOMDocument;
         @$document->loadHTML($response->getContent());

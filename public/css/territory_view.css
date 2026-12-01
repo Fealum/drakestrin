@@ -64,7 +64,7 @@ main > div > ol#territory_children {
 }
 
 #settlements path {
-	fill: #d40000;
+	fill: var(--color-red);
 	pointer-events: none;
 }
 

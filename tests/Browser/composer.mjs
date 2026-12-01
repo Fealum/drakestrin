@@ -584,6 +584,7 @@ try {
         'Browser checks passed: fragment commands, pending autosave, move, quote, sources, visible errors, cross-tab conflict, desktop/mobile rendering.',
     );
 } catch (error) {
+    console.error('Browser failure:', error);
     console.error('Browser errors:', errors);
     console.error(
         'Composer status:',
@@ -595,7 +596,7 @@ try {
     await page.screenshot({
         path: '/artifacts/composer-failure.png',
         fullPage: true,
-    });
+    }).catch(() => {});
     throw error;
 } finally {
     await browser.close();

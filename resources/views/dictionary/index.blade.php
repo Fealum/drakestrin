@@ -9,7 +9,7 @@
     <h3>
         {{ $languageFrom->name }}&nbsp;&ndash;&nbsp;{{ $languageTo->name }}
         @if ($canCreate)
-        <a href="{{ route('dictionary.create') }}" class="option create" title="Neues Wort erstellen">Neues Wort erstellen</a>
+        <x-icon-action icon="create" label="Neues Wort erstellen" :href="route('dictionary.create')" />
         @endif
     </h3>
     <ul class="columns">

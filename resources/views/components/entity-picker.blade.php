@@ -7,6 +7,7 @@
     'searchable' => false,
     'inputClass' => '',
     'hideLegend' => false,
+    'required' => false,
 ])
 
 <fieldset {{ $attributes->class(['entity-picker']) }} x-data="entityPicker" x-on:change="filter()" x-on:entity-options-updated="filter()">
@@ -23,16 +24,20 @@
     <div class="entity-picker-options" x-ref="choices">
         @foreach($options as $option)
         <label class="entity-picker-option" data-search="{{ $option['label'] }}" @if($option['disabled'] ?? false) hidden @endif>
-            <input type="radio" name="{{ $name }}" id="{{ $id }}-{{ $loop->index }}" value="{{ $option['value'] }}" class="{{ $inputClass }}" @checked((string) $value === (string) $option['value']) @disabled($option['disabled'] ?? false)
+            <input type="radio" name="{{ $name }}" id="{{ $id }}-{{ $loop->index }}" value="{{ $option['value'] }}" class="{{ $inputClass }}" @checked((string) $value === (string) $option['value']) @disabled($option['disabled'] ?? false) @required($required)
                 @if(isset($option['character_ids'])) data-character-ids="{{ implode(',', $option['character_ids']) }}" @endif
                 @if(isset($option['stock_character_ids'])) data-stock-character-ids="{{ implode(',', $option['stock_character_ids']) }}" @endif
                 @if($option['current_character'] ?? false) data-current-character @endif>
+            @if($option['character'] ?? null)
+            <x-character-link :character="$option['character']" :linked="false" />
+            @else
             @if($option['avatar'] ?? null)
             <img class="entity-picker-avatar" src="{{ $option['avatar'] }}" alt="" loading="lazy">
             @else
             <span class="entity-picker-icon fa fa-{{ $option['icon'] ?? 'user' }}" aria-hidden="true"></span>
             @endif
             <span class="entity-picker-name">{{ $option['label'] }}</span>
+            @endif
         </label>
         @endforeach
     </div>

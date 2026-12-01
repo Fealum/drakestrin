@@ -11,7 +11,7 @@
     @include('transfer._participant', ['participant' => $transfer->recipient])
     @if ($transfer->reversal)<small>rückgängig gemacht</small>@endif
     @if ($reversibleTransferIds->contains($transfer->id))
-    <form action="{{ route('transfer.reverse', $transfer) }}" method="post" class="transfer-reversal-form">@csrf<button type="submit" onclick="return confirm('Diese Handlung wirklich rückgängig machen?')">rückgängig machen</button></form>
+    <form action="{{ route('transfer.reverse', $transfer) }}" method="post" class="transfer-reversal-form">@csrf<x-button type="submit" onclick="return confirm('Diese Handlung wirklich rückgängig machen?')">rückgängig machen</x-button></form>
     @endif
 </div>
 @endif

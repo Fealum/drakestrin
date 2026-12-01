@@ -7,27 +7,27 @@
         {{ number_format($thread->views, 0, ',', '.') }} Aufrufe,
         {{ number_format($thread->post_count, 0, ',', '.') }} Beiträge.
         @if ($canEditThread)
-        <a class="option edit" title="editieren" href="{{ route('thread.edit', $thread) }}">editieren</a>
+        <x-icon-action icon="edit" label="editieren" :href="route('thread.edit', $thread)" />
         @endif
         @if ($canDeleteThread)
-        <a class="option delete" title="löschen" href="{{ route('thread.delete', $thread) }}">löschen</a>
+        <x-icon-action icon="delete" label="löschen" :href="route('thread.delete', $thread)" />
         @endif
         @auth
             @if ($subscription)
             <form method="post" action="{{ route('thread.unsubscribe', $thread) }}" class="inline-form">
                 @csrf
                 @method('delete')
-                <button type="submit" class="option unsubscribe" title="Abonnement beenden">Abonnement beenden</button>
+                <x-icon-action type="submit" icon="unsubscribe" label="Abonnement beenden" />
             </form>
             @else
             <form method="post" action="{{ route('thread.subscribe', $thread) }}" class="inline-form">
                 @csrf
-                <button type="submit" class="option subscribe" title="abonnieren">Abonnieren</button>
+                <x-icon-action type="submit" icon="subscribe" label="Abonnieren" />
             </form>
             @endif
         @endauth
         @if ($canViewSubscribers)
-        <a class="option subscribe" href="{{ route('thread.subscribers', $thread) }}">Abonnenten ({{ $subscriberCount }})</a>
+        <x-icon-action icon="subscribe" :label="'Abonnenten ('.$subscriberCount.')'" :href="route('thread.subscribers', $thread)" />
         @endif
     </div>
 
@@ -55,17 +55,17 @@
             <p>
                 <a class="postnumber small" href="{{ route('thread.view', ['thread' => $thread, 'page' => $posts->currentPage() > 1 ? $posts->currentPage() : null]) }}#post{{ $post->id }}">{{ $postNumber + 1 + (($posts->currentPage() - 1) * $posts->perPage()) }}</a>
                 @if($composerData)
-                <button type="submit" form="post-composer" name="intent" value="quote:{{ $post->id }}" formnovalidate class="option quote" title="zitieren">zitieren</button>
+                <x-icon-action type="submit" icon="quote" label="zitieren" form="post-composer" name="intent" value="quote:{{ $post->id }}" formnovalidate />
                 @endif
                 @can('update', $post)
-                <a class="option edit" title="editieren" href="{{ route('post.edit', $post) }}">editieren</a>
+                <x-icon-action icon="edit" label="editieren" :href="route('post.edit', $post)" />
                 @endcan
                 @can('delete', $post)
-                <a class="option delete" title="{{ $post->hasDurableElements() ? 'Inhalt löschen' : 'löschen' }}" href="{{ route('post.delete', $post) }}">{{ $post->hasDurableElements() ? 'Inhalt löschen' : 'löschen' }}</a>
+                <x-icon-action icon="delete" :label="$post->hasDurableElements() ? 'Inhalt löschen' : 'löschen'" :href="route('post.delete', $post)" />
                 @endcan
-                <a class="option report" title="melden" href="#">melden</a>
+                <x-icon-action icon="report" label="melden" href="#" />
                 @can('viewIp', $post)
-                <a class="option ip" title="IP" href="{{ route('post.ip', $post) }}">IP</a>
+                <x-icon-action icon="ip" label="IP" :href="route('post.ip', $post)" />
                 @endcan
             </p>
         </div>

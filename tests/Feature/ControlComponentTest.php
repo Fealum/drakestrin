@@ -94,6 +94,14 @@ class ControlComponentTest extends TestCase
         $this->assertSame('up', $button->getAttribute('data-direction'));
     }
 
+    public function test_smiley_toolbar_buttons_preserve_their_code_without_raw_blade_directives(): void
+    {
+        $button = $this->element('<x-bbcode-toolbar />', '//button[@data-code=":)"]');
+
+        $this->assertSame('insertSmiley($el.dataset.code)', $button->getAttribute('x-on:click'));
+        $this->assertSame(':)', $button->getElementsByTagName('img')->item(0)->getAttribute('alt'));
+    }
+
     public function test_icon_dialogs_keep_a_native_disclosure_and_the_original_form_without_javascript(): void
     {
         $details = $this->element(

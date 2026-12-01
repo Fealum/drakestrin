@@ -85,6 +85,7 @@ class BoardController extends Controller
             'canCreateThread' => auth()->check() && auth()->user()->can('create', ForumThread::class),
             'filter' => $filter,
             'filters' => $filters,
+            'hasAdvancedFilters' => (bool) array_filter(array_diff_key($filters, array_flip(['title', 'message']))),
             'filterLookups' => $this->filterLookups($filters),
             'showSettings' => $this->boardShowSettings(),
             'threads' => $threads,

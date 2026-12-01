@@ -6,16 +6,16 @@
 	display: none !important;
 }
 
-div#filter {
+#filter {
 	float: left;
 	width: 100%;
 	max-width: 300px;
 	padding-right: 30px;
-	margin-top: 30px;
+	margin-block: .5rem 1rem;
 	font: 0.75em/1.25em Linux Biolinum;
 }
 
-div#filter input {
+#filter input {
 	width: calc(100% - 10px);
 	background: #e7e7e7;
 	border: none;
@@ -24,18 +24,41 @@ div#filter input {
 	font-family: Linux Biolinum;
 }
 
-div#filter #scope {
+#filter #scope {
 	display: flex;
 	gap: 1em;
 	width: 100%;
-	padding-bottom: 0.4rem;
+	border: 0;
+	margin: 0;
+	padding: 0 0 .4rem;
+	min-inline-size: 0;
 }
 
-div#filter #scope input {
-	display: none;
+#filter #scope input {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	clip-path: inset(50%);
 }
 
-div#filter #scope input + label {
+#filter > button + a {
+	margin-inline-start: .75rem;
+}
+
+#filter > details {
+	margin-block-start: .75rem;
+}
+
+#filter > details summary {
+	cursor: pointer;
+	color: #315331;
+}
+
+#filter > details[open] summary {
+	margin-block-end: .75rem;
+}
+
+#filter #scope input + label {
 	text-align: center;
 	width: 100%;
 	flex: 1;
@@ -44,17 +67,17 @@ div#filter #scope input + label {
 	font-weight: bold;
 }
 
-div#filter #scope input + label:hover {
+#filter #scope input + label:hover {
 	border-color: #333;
 	color: #333;
 }
 
-div#filter #scope input:checked + label {
+#filter #scope input:checked + label {
 	border-color: #36731B;
 	color: #36731B;
 }
 
-div#filter .contrexp {
+#filter .contrexp {
 	font-size: 0;
 	border: 0;
 	background: transparent;
@@ -63,23 +86,23 @@ div#filter .contrexp {
 	padding: 0;
 }
 
-div#filter .contrexp:before {
+#filter .contrexp:before {
 	font-size: 0.75rem;
 	margin: -0.2em;
 	padding: 0.2em;
 	padding-right: 0.4em;
 }
 
-div#filter a.contrexp {
+#filter a.contrexp {
 	color: #777;
 }
 
-div#filter a.contrexp:hover {
+#filter a.contrexp:hover {
 	color: #36731B;
 	background: none;
 }
 
-div#filter label {
+#filter label {
 	width: auto;
 	text-align: left;
 	display: inline-block;
@@ -88,51 +111,55 @@ div#filter label {
 	border-radius: 0.4em;
 }
 
-div#filter input[type="checkbox"] {
-	position: fixed;
-	top: -9999px;
-	left: -9999px;
+#filter input[type="checkbox"] {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	clip-path: inset(50%);
 }
 
-div#filter input[type=checkbox] ~ label:hover {
+#filter #scope input:focus-visible + label,
+#filter input[type="checkbox"]:focus-visible ~ label {
+	outline: 2px solid #36731b;
+	outline-offset: 2px;
+}
+
+#filter input[type=checkbox] ~ label:hover {
 	background: #e7e7e7;
 }
 
-div#filter input[type=checkbox]:checked ~ label {
+#filter input[type=checkbox]:checked ~ label {
 	color: white;
 	background: #777;
 }
 
-div#filter ol {
+#filter ol {
 	padding-left: 0;
 	list-style-type: none;
 	margin-left: 0;
 }
 
-div#filter > form > ol {
-	margin-bottom: 30px;
-}
-
-div#filter .person-filter {
+#filter .person-filter {
 	margin: 0 0 1em;
 	position: relative;
 }
 
-div#filter .person-filter > label,
-div#filter > form > label {
+#filter .person-filter > label,
+#filter > details > label,
+#filter > label {
 	display: block;
 	padding: 0;
 	margin-top: 0.8em;
 	cursor: default;
 }
 
-.js div#filter .person-filter-ids {
+.js #filter .person-filter-ids {
 	display: none;
 }
 
-div#filter .person-filter-selected a,
-div#filter .person-filter-search a,
-div#filter .person-filter-search li > span {
+#filter .person-filter-selected a,
+#filter .person-filter-search a,
+#filter .person-filter-search li > span {
 	width: 100%;
 	background: white;
 	box-sizing: border-box;
@@ -146,16 +173,16 @@ div#filter .person-filter-search li > span {
 	color: #555;
 }
 
-div#filter .person-filter-selected {
+#filter .person-filter-selected {
 	margin: 0.2em 0;
 }
 
-div#filter .person-filter-selected a:hover,
-div#filter .person-filter-search a:hover {
+#filter .person-filter-selected a:hover,
+#filter .person-filter-search a:hover {
 	background: #D7EBD7;
 }
 
-div#filter .person-filter img {
+#filter .person-filter img {
 	width: 15px;
 	height: 15px;
 	padding: 7.5px;
@@ -163,7 +190,7 @@ div#filter .person-filter img {
 	margin: 0;
 }
 
-div#filter .person-filter-selected a span:last-child {
+#filter .person-filter-selected a span:last-child {
 	margin-left: auto;
 	background: #777;
 	color: white;
@@ -171,7 +198,7 @@ div#filter .person-filter-selected a span:last-child {
 	line-height: 1.2em;
 }
 
-div#filter .person-filter-search ol {
+#filter .person-filter-search ol {
 	position: absolute;
 	z-index: 2;
 	width: 100%;
@@ -181,7 +208,7 @@ div#filter .person-filter-search ol {
 	margin-top: -5px;
 }
 
-div#filter .person-filter-search .fa-refresh {
+#filter .person-filter-search .fa-refresh {
 	position: absolute;
 	right: 0.45em;
 	margin-top: 0.75em;
@@ -189,7 +216,7 @@ div#filter .person-filter-search .fa-refresh {
 	z-index: 3;
 }
 
-div#filter ol ol {
+#filter ol ol {
 	padding-left: 0.4em;
 	margin-left: 0.4em;
 	border-left: 1px solid #aaa;
@@ -272,7 +299,7 @@ ul.token-input-list li.token-input-input-token {
 	margin-bottom: 15px;
 }
 
-div#filter li.token-input-input-token input {
+#filter li.token-input-input-token input {
 	margin: 0;
 	padding: 0;
 }
@@ -331,21 +358,30 @@ div.token-input-dropdown ul li.token-input-selected-dropdown-item {
     background-color: #d0efa0;
 }
 
-div#threads {
+#threads {
 	float: left;
 	width: 100%;
 	max-width: 630px;
 }
 
-div#threads .newthread {
+@media (max-width: 48rem) {
+	#filter,
+	#threads {
+		float: none;
+		max-width: none;
+		padding-right: 0;
+	}
+}
+
+#threads > header {
 	text-align: right;
 	display: flex;
 	justify-content: flex-end;
-	gap: .5rem;
+	gap: var(--control-gap);
+	flex-wrap: wrap;
 }
 
-div#threads .newthread a,
-div#threads .newthread button {
+#threads > header a {
 	font: 0.875em/1.25em Linux Biolinum, FontAwesome, Sans-Serif;
 	display: inline-block;
 	padding: 0.3em;
@@ -359,99 +395,94 @@ div#threads .newthread button {
 	transition: background-color .5s;
 }
 
-div#threads .newthread a {
+#threads > header a {
 	border: 2px solid #36731B;
 	color: #36731B;
 }
 
-div#threads .newthread a:hover,
-div#threads .newthread a:active,
-div#threads .newthread a:focus,
-div#threads .newthread button:hover {
+#threads > header a:hover,
+#threads > header a:active,
+#threads > header a:focus {
 	background: #36731B;
 	color: white;
 }
 
-div#threads .newthread button:hover {
-	background: #777;
-}
-
-div#threads .newthread a:before {
+#threads > header a:before {
 	padding-right: 0.5em;
 }
 
-div#threads ol {
+#threads ol {
 	list-style-type: none;
 	padding:0px;
 	margin:0px;
 }
 
-div#threads ol > li {
+#threads ol > li {
 	width: 100%;
 	clear: both;
 }
 
-div#threads ol > li + li {
+#threads ol > li + li {
 	margin-top: 5px;
 	border-top: 1px solid #aaa;
 }
 
-div#threads ol h4 {
+#threads ol h4 {
 	margin: 0px;
 	padding: 0px;
 }
 
-div#threads ol p {
+#threads ol p {
 	clear: none;
 	padding-top: 0px;
 	padding-bottom: 10px;
 	line-height: 15px;
 }
 
-div#threads ol p img {
+#threads ol p img {
 	height: 30px;
 	width: 30px;
 	position: absolute;
 	top: 0px;
 }
 
-div#threads ol p:nth-child(2) {
+#threads ol p:nth-child(2) {
 	float: left;
 	padding-left: 40px;
 }
 
-div#threads ol p:nth-child(2) img {
+#threads ol p:nth-child(2) img {
 	left: 0px;
 }
 
-div#threads ol p:nth-child(3) {
+#threads ol p:nth-child(3) {
 	float: right;
 	text-align: right;
 	padding-right: 40px;
 }
 
-div#threads ol p:nth-child(3) img {
+#threads ol p:nth-child(3) img {
 	right: 0px;
 }
 
-div#threads h4 {
+#threads h4 {
 	display: flex;
 	align-items: center;
 }
 
-div#threads h4 a.new {
+#threads h4 a.new {
 	display: inline-block;
 	margin-right: 5px;
 }
 
-div#threads h4 a:not(.new) {
+#threads h4 a:not(.new) {
 	display: inline-block;
 	width: 100%;
 	padding: 5px 0px;
 	line-height: 20px;
 }
 
-div#threads h4 a span.important {
+#threads h4 a span.important {
 	color: #fff;
 	background: #93C27F;
 	font: 0.75em Linux Biolinum;
@@ -462,11 +493,11 @@ div#threads h4 a span.important {
 	margin-right: 0.5em;
 }
 
-div#threads h4 a:not(.new):hover {
+#threads h4 a:not(.new):hover {
 	background: none;
 	text-decoration: underline;
 }
 
-div#threads h4 a:hover span.important {
+#threads h4 a:hover span.important {
 	background: #36731B;
 }

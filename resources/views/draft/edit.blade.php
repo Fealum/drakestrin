@@ -11,7 +11,7 @@
         @csrf
         <img class="composer-author-portrait" src="{{ $selectedCharacterModel?->avatarThumbUrl() ?? asset('css/img/newchar.png') }}" alt="{{ $authorName }}">
         <div class="composer-main">
-        <button type="submit" name="intent" value="save" formnovalidate hidden>Entwurf speichern</button>
+        <x-button type="submit" name="intent" value="save" formnovalidate hidden>Entwurf speichern</x-button>
         <input type="hidden" name="version" value="{{ $draft->version }}" id="draft-version">
         <input type="hidden" name="element_index" value="" id="element-index">
         <input type="hidden" name="option_index" value="" id="option-index">
@@ -55,7 +55,7 @@
                 @endif
                     </ul>
                 </fieldset>
-                <noscript><button type="submit" formnovalidate name="intent" value="save">Charakterauswahl übernehmen</button></noscript>
+                <noscript><x-button type="submit" formnovalidate name="intent" value="save">Charakterauswahl übernehmen</x-button></noscript>
         </header>
 
         @if($initialScene)
@@ -82,8 +82,8 @@
             @endforeach
         </div>
         <footer class="composer-submit">
-            <button type="submit" formnovalidate name="intent" value="save" class="composer-save">speichern</button>
-            <button type="submit" formnovalidate name="intent" value="publish" class="composer-publish">veröffentlichen</button>
+            <x-button type="submit" formnovalidate name="intent" value="save" class="composer-save">speichern</x-button>
+            <x-button type="submit" formnovalidate name="intent" value="publish" class="composer-publish" variant="primary">veröffentlichen</x-button>
             <span id="draft-save-status" role="status" aria-live="polite" x-ref="status" x-text="status">
                 @if($draft->exists)Gespeichert <x-datetime :time="$draft->updated_at" />@else Noch nicht gespeichert @endif
             </span>

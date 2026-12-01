@@ -74,7 +74,7 @@
         </li>
         <li><h4>Informationen
             @if ($canEdit)
-            <a href="{{ route('user.edit', $user) }}" class="option edit" title="editieren">editieren</a>
+            <x-icon-action icon="edit" label="editieren" :href="route('user.edit', $user)" />
             @endif
         </h4>
             <ol>
@@ -98,7 +98,7 @@
         @if ($user->contacts->isNotEmpty() || $canEdit || auth()->check())
         <li><h4>Kontakt
             @if ($canEdit)
-            <a href="{{ route('user.create_contact', $user) }}" class="option create" title="neue Kontaktmöglichkeit hinzufügen">neue Kontaktmöglichkeit hinzufügen</a>
+            <x-icon-action icon="create" label="neue Kontaktmöglichkeit hinzufügen" :href="route('user.create_contact', $user)" />
             @endif
         </h4>
             @if ($user->contacts->isNotEmpty() || auth()->check())
@@ -117,8 +117,8 @@
                     {{ $contact->contact }}
                     @endif
                     @if ($canEdit)
-                    <a href="{{ route('user.edit_contact', $contact) }}" class="option edit" title="Kontaktmöglichkeit bearbeiten">Kontaktmöglichkeit bearbeiten</a>
-                    <a href="{{ route('user.delete_contact', $contact) }}" class="option delete" title="Kontaktmöglichkeit löschen">Kontaktmöglichkeit löschen</a>
+                    <x-icon-action icon="edit" label="Kontaktmöglichkeit bearbeiten" :href="route('user.edit_contact', $contact)" />
+                    <x-icon-action icon="delete" label="Kontaktmöglichkeit löschen" :href="route('user.delete_contact', $contact)" />
                     @endif
                 </li>
                 @endforeach

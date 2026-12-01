@@ -25,8 +25,8 @@
             </li>
             @endforeach
         </ol>
-        <button type="submit" class="fa fa-save"> Abonnements speichern</button>
-        <button type="reset" class="fa fa-undo"> Zurücksetzen</button>
+        <x-button type="submit" icon="save">Abonnements speichern</x-button>
+        <x-button type="reset" icon="undo">Zurücksetzen</x-button>
     </form>
     @endif
 </x-main-layout>

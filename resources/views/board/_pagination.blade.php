@@ -1,7 +1,7 @@
 @props(['paginator', 'baseUrl', 'borders' => 3])
 
 @if ($paginator->lastPage() > 1)
-<div class="pagination">
+<nav class="pagination" aria-label="Seiten">
     @for ($page = 1; $page <= $paginator->lastPage(); $page++)
         @php
             $isBorderPage = $page <= $borders || $page > $paginator->lastPage() - $borders;
@@ -13,7 +13,7 @@
 
         @if ($isBorderPage || $isNearCurrentPage)
             @if ($page === $paginator->currentPage())
-            <em>{{ $page }}</em>
+            <em aria-current="page">{{ $page }}</em>
             @else
             <a href="{{ $url }}">{{ $page }}</a>
             @endif
@@ -21,5 +21,5 @@
             &hellip;
         @endif
     @endfor
-</div>
+</nav>
 @endif

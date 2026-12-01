@@ -20,7 +20,7 @@
         </li>
         <li><h4>Informationen
             @if ($canEdit)
-            <a href="{{ route('user.edit_character', $character) }}" class="option edit" title="editieren">editieren</a>
+            <x-icon-action icon="edit" label="editieren" :href="route('user.edit_character', $character)" />
             @endif
         </h4>
             <ol>
