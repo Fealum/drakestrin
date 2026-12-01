@@ -1,12 +1,13 @@
 <x-main-layout :title="$company->name" css="company_view">
+    @if ($canEdit)
+    <x-slot:headingActions>
+        <x-icon-action icon="edit" label="Betrieb bearbeiten" :href="route('company.edit', $company)" />
+    </x-slot:headingActions>
+    @endif
     @if ($errors->any())
     <div class="notice notice_error">
         <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
     </div>
-    @endif
-
-    @if ($canEdit)
-    <p><a href="{{ route('company.edit', $company) }}">Betrieb bearbeiten</a></p>
     @endif
 
     <p>{{ $company->description }}</p>

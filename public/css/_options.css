@@ -1,20 +1,20 @@
 @charset "utf-8";
 
 main .option {
-	height: 15px;
-	width: 15px;
+	height: var(--icon-size, 15px);
+	width: var(--icon-size, 15px);
 	display: inline-block;
 	overflow: hidden;
-	background-color: #bcddbc;
+	background-color: var(--control-green-light, #bcddbc);
 	text-indent: 9999px;
 	mask: url('img/icons/edit.svg') center / contain no-repeat;
-	transition: background-color .5s;
+	transition: background-color var(--icon-transition-duration, .5s);
 	border: none;
 	cursor: pointer;
 }
 
 main .option:hover {
-	background-color: #36731b;
+	background-color: var(--control-green, #36731b);
 }
 
 main .option.edit {
@@ -42,7 +42,7 @@ main .option.delete {
 }
 
 main .option.delete:hover {
-	background-color: #d40000;
+	background-color: var(--control-danger, var(--color-red));
 }
 
 main .option.subscribe,
@@ -51,11 +51,11 @@ main .option.unsubscribe {
 }
 
 main .option.unsubscribe {
-	background-color: #36731b;
+	background-color: var(--control-green, #36731b);
 }
 
 main .option.unsubscribe:hover {
-	background-color: #bcddbc;
+	background-color: var(--control-green-light, #bcddbc);
 }
 
 main .option.scene-begin {
@@ -66,7 +66,10 @@ main .option.scene-end {
 	mask-image: url('img/icons/scene_end.svg');
 }
 
+main .option.move-up { mask-image: url('img/icons/move_up.svg'); }
+main .option.move-down { mask-image: url('img/icons/move_down.svg'); }
+
 main .option.new {
-	background-color: #ff6600;
+	background-color: var(--control-new, #ff6600);
 	mask-image: url('img/icons/new.svg');
 }

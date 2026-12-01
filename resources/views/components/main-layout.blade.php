@@ -13,6 +13,7 @@
 	</script>
 	<script defer src="{{ asset('js/htmx.min.js') }}"></script>
 	<script defer src="{{ asset('js/post-composer.js') }}"></script>
+	<script defer src="{{ asset('js/disclosure-dialog.js') }}"></script>
 	<script defer src="{{ asset('js/alpine.min.js') }}"></script>
 	<script>
 		document.addEventListener('htmx:configRequest', function (event) {
@@ -22,6 +23,7 @@
 
 	<link rel="stylesheet" type="text/css" href="{{ asset('css/_header'.$headerImg.'.css') }}" />
 	<link rel="stylesheet" type="text/css" href="{{ asset('css/'.$css.'.css') }}" />
+	<link rel="stylesheet" href="{{ asset('css/_controls.css') }}" />
     {{ $moreCss }}
 
 	<meta name="description" content="Das Kaiserreich Drachenstein ist eine sogenannte Micronation, ein Browser-basiertes Rollenspiel, in dem ein virtueller mittelalterlicher Fantasy-Staat simuliert wird. " />
@@ -63,7 +65,7 @@
 @if (request()->getPort() === 3000)
 <script async src="/browser-sync/browser-sync-client.js?v=3.0.4"></script>
 @endif
-	<h1><a href="{{ route('index') }}">{{ config('app.name') }}</a></h1>
+	<p id="site-brand"><a href="{{ route('index') }}">{{ config('app.name') }}</a></p>
 	<header>
 		<a class="nav-open" id="nav-open" href="#nav">Zur Navigation</a>
 		<nav id="nav">
@@ -106,7 +108,12 @@
 		{{ Breadcrumbs::render() }}
 		@endunless
 		</div>
-		<h2>{{ $title }}</h2>
+		<header id="page-heading">
+			<h1 id="page-title">{{ $title }}</h1>
+			@if (isset($headingActions) && $headingActions->isNotEmpty())
+			<div role="group" aria-label="Seitenaktionen">{{ $headingActions }}</div>
+			@endif
+		</header>
 		@foreach ($notice as $i)
 		<p class="notice notice_{$i.type}">{if $i.notice != '' && file_exists("./_notice/{$i.notice}.htm")}{include "./_notice/{$i.notice}.htm"}{else}Fehler bei der Notizerstellung: {var_dump($i)}{/if}</p>
 		@endforeach

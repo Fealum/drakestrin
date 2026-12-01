@@ -1,0 +1,222 @@
+@charset "utf-8";
+
+:root {
+	--control-green: #36731b;
+	--control-green-dark: #285b14;
+	--control-green-light: #bcddbc;
+	--control-surface: #fff;
+	--control-surface-hover: #e7f1e3;
+	--control-danger: var(--color-red);
+	--control-new: #ff6600;
+	--control-disabled: #e2e2e2;
+	--control-disabled-text: #666;
+	--control-border-width: 1px;
+	--control-radius: 0.2rem;
+	--control-focus-width: 2px;
+	--control-focus-offset: 2px;
+	--control-gap: 0.5rem;
+	--control-space: 1rem;
+	--button-min-height: 2rem;
+	--button-padding-block: 0.35rem;
+	--button-padding-inline: 0.75rem;
+	--button-font: 0.9rem/1.2rem "Linux Biolinum", sans-serif;
+	--toolbar-control-size: 2em;
+	--toolbar-padding-block: 0.2em;
+	--toolbar-padding-inline: 0.45em;
+	--toolbar-border: #bbb;
+	--toolbar-surface: #e7e7e7;
+	--toolbar-surface-hover: #d7ebd7;
+	--toolbar-text: #333;
+	--icon-size: 15px;
+	--icon-action-size: var(--icon-size);
+	--icon-transition-duration: 0.5s;
+}
+
+.button,
+main input[type="submit"],
+main input[type="reset"] {
+	box-sizing: border-box;
+	min-height: var(--button-min-height);
+	max-width: 100%;
+	padding: var(--button-padding-block) var(--button-padding-inline);
+	border: var(--control-border-width) solid var(--control-green);
+	border-radius: var(--control-radius);
+	background: var(--control-surface);
+	color: var(--control-green-dark);
+	font: var(--button-font);
+	text-align: center;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+.button { white-space: normal; overflow-wrap: anywhere; }
+.button:hover:not(:disabled),
+main input[type="submit"]:hover:not(:disabled),
+main input[type="reset"]:hover:not(:disabled) { background: var(--control-surface-hover); }
+.button--primary { background: var(--control-green); color: var(--control-surface); }
+.button--primary:hover:not(:disabled) { background: var(--control-green-dark); }
+.button:disabled,
+main input[type="submit"]:disabled,
+main input[type="reset"]:disabled {
+	border-color: var(--control-disabled);
+	background: var(--control-disabled);
+	color: var(--control-disabled-text);
+	cursor: not-allowed;
+}
+
+.icon-action {
+	display: inline-grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: var(--icon-action-size);
+	height: var(--icon-action-size);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--control-green);
+	font: inherit;
+	line-height: 1;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+.icon-action > .option { pointer-events: none; }
+summary.icon-action { list-style: none; }
+summary.icon-action::marker { content: ''; }
+summary.icon-action::-webkit-details-marker { display: none; }
+
+[x-cloak] { display: none !important; }
+
+.disclosure-dialog {
+	box-sizing: border-box;
+	inline-size: 32rem;
+	max-inline-size: calc(100% - 2rem);
+	max-block-size: calc(100% - 2rem);
+	padding: 1.25rem;
+	border: 1px solid #b8b5ad;
+	background: var(--control-surface);
+	color: #222;
+	font: inherit;
+	overflow: auto;
+}
+
+.disclosure-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+
+[data-dialog-content] {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	line-height: 1.5;
+}
+
+[data-dialog-content] h4 {
+	margin-block: 0 .75rem;
+	font-size: 1.15rem;
+}
+
+[data-dialog-content] form {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: .75rem;
+	margin: 0;
+}
+
+[data-dialog-content] form > :not(button):not(footer) { grid-column: 1 / -1; }
+[data-dialog-content] form > .button { justify-self: start; }
+[data-dialog-content] p { margin: 0; }
+[data-dialog-content] label {
+	inline-size: auto;
+	padding: 0;
+	text-align: start;
+}
+
+[data-dialog-content] .character-selector {
+	display: grid;
+	gap: .35rem;
+	min-inline-size: 0;
+}
+
+[data-dialog-content] .character-selector input:not([type="hidden"]) {
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-inline-size: 0;
+}
+
+[data-dialog-content] .character-selector-selected button {
+	display: inline-flex;
+	align-items: center;
+	gap: .5rem;
+	max-inline-size: 100%;
+	padding: .25rem;
+	border: 1px solid var(--control-green);
+	background: var(--control-surface-hover);
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+[data-dialog-content] .character-selector-selected button:focus-visible {
+	outline: var(--control-focus-width) solid var(--control-green);
+	outline-offset: var(--control-focus-offset);
+}
+
+[data-dialog-content] .character-selector img {
+	inline-size: 2rem;
+	block-size: 2rem;
+	object-fit: cover;
+}
+
+[data-dialog-content] .character-selector ol {
+	list-style: none;
+	padding: 0;
+	margin-block: .5rem 0;
+}
+
+[data-dialog-content] .character-selector li > a {
+	display: flex;
+	gap: .5rem;
+	align-items: center;
+	padding-block: .25rem;
+}
+
+[data-dialog-content] footer {
+	display: flex;
+	justify-content: end;
+	margin-block-start: .75rem;
+}
+
+[data-dialog-content] form > footer { margin: 0; }
+[data-dialog-content] footer[hidden] { display: none; }
+[data-dialog-content][data-danger] form > .button {
+	border-color: var(--control-danger);
+	color: var(--control-danger);
+}
+.icon-action-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.icon-action:hover:not(:disabled) > .option,
+.icon-action:focus-visible > .option { background-color: var(--control-green); }
+.icon-action:hover:not(:disabled) > .option.delete,
+.icon-action:focus-visible > .option.delete { background-color: var(--control-danger); }
+.icon-action:hover:not(:disabled) > .option.unsubscribe,
+.icon-action:focus-visible > .option.unsubscribe { background-color: var(--control-green-light); }
+.icon-action:disabled { cursor: not-allowed; }
+.icon-action:disabled > .option { background-color: var(--control-disabled); }
+
+.button:focus-visible,
+main input[type="submit"]:focus-visible,
+main input[type="reset"]:focus-visible,
+.icon-action:focus-visible {
+	outline: var(--control-focus-width) solid var(--control-green);
+	outline-offset: var(--control-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root { --icon-transition-duration: 0s; }
+}
