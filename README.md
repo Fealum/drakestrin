@@ -63,6 +63,58 @@ The separate `2026_11_11_090000_drop_legacy_post_content_and_signatures` migrati
 
 Deploy this cleanup in maintenance mode with a fresh, verified database backup. It is deliberately irreversible: `migrate:rollback` cannot reconstruct removed signature preferences. Older application releases still depend on the removed post columns, so a code-only Deployer rollback across this cleanup is not supported.
 
+## Company Working Hours And History
+
+See the [legacy economy parity checklist](docs/legacy-economy-parity.md) for
+migration decisions, the release gate, and the proposed transport scope.
+
+Each site works eight elapsed hours per day, initially starting at 08:00 in
+Europe/Berlin. Owners and managers can change the start hour for the next local
+day; overlapping shifts are rejected. Recipe durations mean working seconds.
+Strikes preserve progress, and wages that end a strike resume eligibility at
+the payment instant. The private site history is available to owners, managers,
+and that site's foremen. Sellers retain their existing stock access.
+
+The additive migration leaves the working calendar inactive. Deploy the code
+and migrate under maintenance mode, then run:
+
+```bash
+php artisan economy:activate-work-calendar
+php artisan up
+```
+
+Activation persists its cutoff, catches up legacy production through it,
+converts unfinished work, and reconciles inventory, wages, mutations, and
+completed runs before enabling the calendar. It uses the same database lock
+as normal processing. On failure, keep maintenance mode enabled, resolve the
+reported issue, and repeat the command; the original cutoff is retained.
+Inert legacy assignments without a worker/site remain untouched.
+Do not perform a code-only rollback after activation; restore a compatible
+database backup. The history migration deliberately has no destructive down.
+
+Rehearse against a private SQL backup before deployment:
+
+```bash
+sh devop/rehearse-work-calendar.sh /private/path/production.sql.gz
+```
+
+This restores into disposable containers sharing an isolated loopback, runs migrations and
+activation twice, verifies post elements, and removes the containers and
+volumes. Its application storage is temporary; it does not put the local
+website into maintenance mode. Mail is captured in memory.
+
+The company browser regression uses the dedicated testing database:
+
+```bash
+docker compose -f devop/docker-compose.yml exec -T -e APP_ENV=testing app php tests/Browser/company-fixture.php
+docker compose -f devop/docker-compose.yml --profile testing --profile browser-testing run --rm browser-tests sh -c 'apk add --no-cache chromium >/dev/null && npm install --prefix /tmp/composer-browser playwright@1.56.1 --no-audit --no-fund >/dev/null && node tests/Browser/company.mjs'
+docker compose -f devop/docker-compose.yml exec -T -e APP_ENV=testing app php tests/Browser/company-fixture.php cleanup
+```
+
+It checks desktop/mobile layouts, JavaScript enabled/disabled, site navigation,
+history filters, worker details, horizontal overflow, and unstyled sections.
+Screenshots are written to the ignored storage/app/testing directory.
+
 ## Local email
 
 The development Docker Compose stack captures all SMTP mail with Mailpit. Its inbox is available at http://localhost:8025; SMTP remains internal at `mailpit:1025` and does not deliver messages externally.
