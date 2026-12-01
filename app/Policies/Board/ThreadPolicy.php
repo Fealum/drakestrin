@@ -12,7 +12,8 @@ class ThreadPolicy
 
     public function view(?User $user, Thread $thread): bool
     {
-        return $this->permissions->allows('show', $thread, $user);
+        return $user ? $this->permissions->allows('show', $thread, $user)
+            : $this->permissions->checkAsGuest('show', $thread) > 0;
     }
 
     public function create(User $user): bool

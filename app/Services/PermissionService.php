@@ -5,38 +5,43 @@ namespace App\Services;
 use App\Models\Board\Board;
 use App\Models\Board\Post;
 use App\Models\Board\Thread;
-use App\Models\Access\Permit;
 use App\Models\User;
 use App\Models\Territory\Location;
+use App\Repositories\PermissionRepository;
 use App\Support\PermissionEntityType;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 class PermissionService
 {
     private ?array $permissions = null;
     private ?array $permits = null;
-    private int|string|null $loadedUserId = null;
+    private ?int $loadedUserId = null;
 
-    private function instantiate(?User $user = null): void
+    public function __construct(private PermissionRepository $repository) {}
+
+    public function loadForUser(?int $userId): array
     {
-        $userId = $user?->id ?? auth()->id();
-        $permissionCacheKey = 'user_permissions:' . ($userId ?? 'global');
-        $permitCacheKey = 'user_permits:' . ($userId ?? 'global');
+        [$this->permissions, $this->permits] = $data = $this->repository->forUserId($userId);
+        $this->loadedUserId = $userId;
 
-        $this->permissions = Cache::get($permissionCacheKey, $this->defaultPermissions());
-        $this->permits = Cache::get($permitCacheKey, fn () => $this->defaultPermits());
-        $this->loadedUserId = $userId ?? 'global';
+        return $data;
     }
 
     public function check(string $action, ?Model $object = null, ?User $user = null): int
     {
+        return $this->checkForUser($action, $object, $user?->id ?? auth()->id());
+    }
+
+    public function checkAsGuest(string $action, ?Model $object = null): int
+    {
+        return $this->checkForUser($action, $object, null);
+    }
+
+    private function checkForUser(string $action, ?Model $object, ?int $userId): int
+    {
         $action = strtolower($action);
-
-        $userId = $user?->id ?? auth()->id() ?? 'global';
-
-        if ($this->permissions === null || $this->permits === null || $this->loadedUserId !== $userId) {
-            $this->instantiate($user);
+        if ($this->permits === null || $this->loadedUserId !== $userId) {
+            $this->loadForUser($userId);
         }
 
         if ($object === null) {
@@ -60,8 +65,9 @@ class PermissionService
 
     public function hasPermit(string $action): bool
     {
-        if ($this->permits === null) {
-            $this->instantiate();
+        $userId = auth()->id();
+        if ($this->permits === null || $this->loadedUserId !== $userId) {
+            $this->loadForUser($userId);
         }
 
         return array_key_exists(strtolower($action), $this->permits);
@@ -98,18 +104,5 @@ class PermissionService
             $object instanceof Location => $object->parent,
             default => null,
         };
-    }
-
-    private function defaultPermits(): array
-    {
-        return Permit::query()
-            ->pluck('standard', 'name')
-            ->map(fn ($value) => (int) $value)
-            ->all();
-    }
-
-    private function defaultPermissions(): array
-    {
-        return [];
     }
 }
