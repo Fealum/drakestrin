@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class CompanySite extends Model
 {
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(CompanySiteSchedule::class)->orderBy('effective_date');
+    }
+
     protected $fillable = [
         'company_id',
         'location_id',

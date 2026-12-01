@@ -3,6 +3,300 @@
 @import url('_inventory.css');
 @import url('_options.css');
 
+#company-introduction {
+    margin-block: .75rem .5rem;
+    padding-block-end: 1.25rem;
+    border-block-end: 1px solid #b8b5ad;
+    padding-inline-end: max(0px, calc(100% - 65ch));
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+#company-people,
+.company-site-overview,
+.company-worker-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+    gap: .5rem 2rem;
+    align-items: start;
+    margin-block-end: 1rem;
+}
+
+.company-worker-groups > h4 { grid-column: 1 / -1; margin-block-end: 0; }
+
+.company-worker-groups {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem 2rem;
+}
+
+.company-worker-groups > div > section + section {
+    margin-block-start: 1rem;
+}
+
+.company-people {
+    min-inline-size: 0;
+}
+
+.company-people > header {
+    display: flow-root;
+}
+
+.company-people > header > :is(h3, h4, h5) {
+    float: inline-start;
+    margin-inline-end: .5rem;
+}
+
+.company-people > header > details > summary {
+    --icon-action-size: 2rem;
+    margin-block-start: 1rem;
+}
+
+.company-people > header > details > [data-dialog-content] {
+    clear: both;
+    margin-block: .75rem 1rem;
+}
+
+.company-people > ul {
+    list-style: none;
+    margin-block: .5rem 1rem;
+    padding: 0;
+}
+
+.company-people > ul > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .5rem .75rem;
+    padding-block: .65rem;
+}
+
+.company-people > ul > li + li {
+    border-block-start: 1px solid #e2e2e2;
+}
+
+.company-people > ul > li > .character-link {
+    min-inline-size: 0;
+    justify-self: start;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.company-people > ul > li > .character-link:only-child {
+    grid-column: 1 / -1;
+}
+
+.company-people > ul > li > details {
+    min-inline-size: 0;
+}
+
+.company-people > ul > li > details > summary {
+    --icon-action-size: 2rem;
+}
+
+.company-people > ul > li > details[open] {
+    grid-column: 1 / -1;
+}
+
+.company-site-overview > section > header > h4 {
+    margin-block: .6rem;
+}
+
+.company-site-overview > section > header > details > summary {
+    margin-block-start: .35rem;
+}
+
+.company-site-overview li > p {
+    min-inline-size: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+}
+
+.company-site-overview li > p > small { color: #555; }
+
+.company-site-overview [data-dialog-content] fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.company-site-overview [data-dialog-content] fieldset > label {
+    margin-inline-end: 1rem;
+}
+
+.company-site-overview > dl {
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    gap: .45rem .75rem;
+    align-content: start;
+    margin: 0;
+    min-inline-size: 0;
+    padding-block-start: .75rem;
+    overflow-wrap: anywhere;
+}
+
+.company-site-overview dt { color: #555; }
+.company-site-overview dd { margin: 0; min-inline-size: 0; }
+.company-site-payroll {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem .65rem;
+}
+
+.company-site-payroll > form { margin: 0; min-inline-size: 0; }
+
+.company-site-hours {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: .5rem;
+}
+
+.company-site-hours > details[open] { flex-basis: 100%; }
+.company-site-hours > details > summary { --icon-action-size: 2rem; }
+.company-site-hours > small { flex-basis: 100%; }
+
+.company-ruled-heading {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-block-end: .35rem;
+}
+
+.company-ruled-heading::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid #b8b5ad;
+}
+
+.company-worker-groups h5 { margin-block: .5rem; }
+
+.company-worker-groups .company-people > ul > li {
+    row-gap: .2rem;
+    padding-inline-end: .25rem;
+}
+
+.company-worker-groups .company-people > form > button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--control-green);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.company-worker-groups .company-people > form img { filter: grayscale(1); opacity: .65; }
+.company-worker-groups .company-people > form > button:hover { text-decoration: underline; }
+.company-worker-groups .company-people > form > button:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-green);
+    outline-offset: var(--control-focus-offset);
+}
+
+.company-worker-groups .company-people > ul > li > :not(.character-link, [data-dialog], dialog) {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    margin-inline-start: 2.5rem;
+    font-size: .9em;
+    overflow-wrap: anywhere;
+}
+
+.company-worker-groups .company-people li p { margin-block: .35rem; }
+.company-worker-groups .company-people > ul > li > p { font-size: .81em; color: #555; }
+.company-worker-groups .company-people > ul > li > small { font-size: .75em; color: #555; }
+.company-worker-alert { color: #222; }
+.company-worker-groups .company-people > ul > li > p > strong:not(.company-worker-alert) { font-weight: inherit; }
+
+.company-task-recipe { margin-block-start: .35rem; }
+.company-task-recipe > summary { cursor: pointer; }
+.company-recipe-flow,
+.company-recipe-items {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}
+
+.company-recipe-items > span {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .15rem;
+    min-inline-size: 0;
+}
+
+.company-recipe-items img {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    object-fit: contain;
+}
+
+.company-recipe-process {
+    display: inline-grid;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    justify-items: center;
+    color: var(--control-green);
+    line-height: 1;
+}
+
+.company-site-hours [data-dialog-content] label {
+    display: grid;
+    justify-items: start;
+    gap: .35rem;
+}
+
+#company-site-area section[aria-labelledby$="-history"] > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .75rem;
+    margin-block-start: 1rem;
+}
+
+#company-site-area section[aria-labelledby$="-history"] > header > h4 { flex: 1 1 8rem; }
+#company-site-area section[aria-labelledby$="-history"] > header > a { font-size: .9em; }
+
+.site-history {
+    list-style: none;
+    padding: 0;
+    margin-block: .35rem 1rem;
+}
+
+.site-history > li {
+    border-block-end: 1px solid #e2e2e2;
+    overflow-wrap: anywhere;
+}
+
+.site-history summary {
+    cursor: pointer;
+    padding-block: .35rem;
+}
+
+.site-history summary small { color: #555; }
+.site-history details[open] { padding-block-end: .45rem; }
+.site-history details > :not(summary) { margin-inline-start: 1rem; }
+.site-history details > p { margin-block: .25rem; }
+
+.transfer-ledger > li {
+    padding-block: .45rem;
+    overflow-wrap: anywhere;
+}
+
+.transfer-ledger > li > p { margin: 0; }
+.transfer-ledger > li > small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem .75rem;
+    color: #555;
+}
+
 .company-location-choice {
 	display: grid;
 	gap: 0.5rem;
@@ -63,59 +357,146 @@
 	padding-bottom: 1rem;
 }
 
-ul.company-site-tabs {
+#company-site-tabs {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.25rem;
+	gap: 0 .5rem;
 	list-style: none;
 	padding: 0;
+	margin-block: 1rem .75rem;
+	border-block-end: 1px solid #b8b5ad;
 }
 
-.company-site-tabs a {
-	display: block;
-	padding: 0.45rem 0.75rem;
-	border: 1px solid #aaa;
-	background: #f4f4f4;
-	color: inherit;
-	text-decoration: none;
-}
-
-.company-sites--tabs .company-site-panel {
-	display: none;
-}
-
-.company-sites--tabs .company-site-panel:first-child {
-	display: block;
-}
-
-.company-sites--tabs:has(.company-site-panel:target) .company-site-panel:first-child:not(:target) {
-	display: none;
-}
-
-.company-sites--tabs .company-site-panel:target {
-	display: block;
-}
-
-.company-site-heading {
+#company-site-tabs a {
 	display: flex;
-	align-items: baseline;
-	gap: 0.75rem;
+	align-items: center;
+	gap: .4rem;
+	box-sizing: border-box;
+	min-block-size: 2.5rem;
+	padding: 0.45rem 0.75rem;
+	border: 0;
+	border-block-end: 3px solid var(--site-tab-accent, transparent);
+	background: transparent;
+	color: var(--site-tab-accent, #555);
+	text-decoration: none;
+	overflow-wrap: anywhere;
 }
 
-.company-inline-form {
-	display: inline-flex;
-	gap: 0.35rem;
-	margin-left: 0.5rem;
+#company-site-tabs a:hover {
+	color: var(--control-green);
+	background: var(--control-surface-hover);
 }
 
-.company-site-settings form,
-.company-site-representatives > form,
-.company-add-site form {
+#company-site-tabs a:focus-visible {
+	outline: 2px solid var(--control-green);
+	outline-offset: -2px;
+}
+
+#company-site-tabs a.icon-action {
+	--icon-action-size: 2.5rem;
+	justify-content: center;
+	padding-inline: .5rem;
+}
+
+.company-headquarters {
+	flex: 0 0 auto;
+	font-size: .7em;
+	color: var(--control-green);
+}
+
+#company-site-area > section {
+	scroll-margin-block-start: 7.5rem;
+}
+
+@media (max-width: 52rem) {
+	#company-site-area > section { scroll-margin-block-start: 10rem; }
+}
+
+#company-site-tabs a[aria-selected="true"] {
+	--site-tab-accent: var(--control-green);
+}
+
+/* A short panel must not shorten the page enough to pull the tab strip away. */
+#company-site-area[data-site-navigation-enhanced] > section:not([hidden]) {
+	min-block-size: calc(100svh - 3.75rem);
+	overflow-anchor: none;
+}
+
+#company-site-area > section[hidden],
+#company-site-area:not([data-site-navigation-enhanced]):has(> section:target) > section:not(:target),
+#company-site-area:not([data-site-navigation-enhanced]) > section:not(:first-of-type):not(:target) {
+	display: none;
+}
+
+#company-site-area > section > header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: end;
+	gap: .5rem;
+}
+
+#company-site-area > section > header:has(> h3) {
+    justify-content: start;
+    padding-block-start: 1rem;
+}
+
+#company-site-area > section > header > h3 {
+	min-inline-size: 0;
+	padding-block-start: 0;
+	overflow-wrap: anywhere;
+}
+
+#company-site-area > section > header .icon-action {
+	--icon-action-size: 2rem;
+}
+
+#company-site-area > section > header > details[open] {
+	flex-basis: 100%;
+}
+
+[id^="company-edit-site-"] [data-dialog-content] {
+	margin-block: .75rem;
+}
+
+[id^="company-edit-site-"] [data-dialog-content] label,
+#company-add-site label {
+	display: grid;
+	gap: .35rem;
+	inline-size: auto;
+	padding: 0;
+	text-align: start;
+}
+
+[id^="company-edit-site-"] [data-dialog-content] input:not([type="hidden"]),
+[id^="company-edit-site-"] [data-dialog-content] select,
+#company-add-site input:not([type="hidden"]),
+#company-add-site select {
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-inline-size: 0;
+}
+
+[id^="site-"][id$="-relocation-help"] {
+	font-size: .85rem;
+	color: #555;
+}
+
+[data-dialog-content] form + form {
+	margin-block-start: 1rem;
+}
+
+#company-add-site form {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: end;
 	gap: 0.75rem;
 	margin: 0.75rem 0;
+}
+
+#company-add-site form > label {
+	flex: 1 1 16rem;
+	min-inline-size: 0;
 }
 
 .company-inventory-heading-icon {
@@ -154,42 +535,9 @@ ul.company-site-tabs {
 .company-inventory-actions {
 	display: flex;
 	justify-content: flex-end;
-	gap: 0.5rem;
-	margin-top: 1rem;
-}
-
-.company-inventory-actions button {
-	min-height: 2rem;
-	padding: 0.35rem 0.75rem;
-	border: 1px solid #36731b;
-	border-radius: 0.2rem;
-	font: 0.9rem/1.2rem Linux Biolinum, sans-serif;
-	cursor: pointer;
-}
-
-.company-inventory-submit {
-	background: #36731b;
-	color: #fff;
-}
-
-.company-inventory-submit:hover,
-.company-inventory-submit:focus-visible {
-	background: #285b14;
-}
-
-.company-inventory-reset {
-	background: #fff;
-	color: #285b14;
-}
-
-.company-inventory-reset:hover,
-.company-inventory-reset:focus-visible {
-	background: #e7f1e3;
-}
-
-.company-inventory-actions button:focus-visible {
-	outline: 2px solid #111;
-	outline-offset: 2px;
+	flex-wrap: wrap;
+	gap: var(--control-gap);
+	margin-top: var(--control-space);
 }
 
 @media screen and (max-width: 51.8125em) {

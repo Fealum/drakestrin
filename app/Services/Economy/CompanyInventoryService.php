@@ -8,6 +8,7 @@ use App\Data\Economy\InventoryStateChange;
 use App\Models\Economy\CompanySite;
 use App\Models\Economy\Inventory;
 use App\Services\InventoryService;
+use App\Support\Currency;
 use App\Support\InventoryMutationClock;
 use App\Support\InventoryMutationKind;
 use App\Support\InventoryStockState;
@@ -22,13 +23,28 @@ class CompanyInventoryService
     public function classifyMany(CompanySite $site, array $changes): void
     {
         DB::transaction(function () use ($site, $changes) {
+            $site->company()->lockForUpdate()->firstOrFail();
+            $history = [];
             foreach ($changes as $change) {
+                $entry = Inventory::query()->with('item')->ownedBy(PermissionEntityType::COMPANY_SITE, $site->id)->findOrFail($change->inventoryId);
+                if ((int) $entry->wear !== $change->targetWear) {
+                    $label = fn ($state) => match ($state) {
+                        InventoryStockState::PRODUCTION->value => 'Produktionsgut',
+                        InventoryStockState::RESERVED->value => 'Vorbehaltsgut',
+                        default => 'Verkaufsgut ('.Currency::format($state).')',
+                    };
+                    $history[] = ['name' => $entry->item?->name, 'quantity' => $change->requestedQuantity,
+                        'from' => $label((int) $entry->wear), 'to' => $label($change->targetWear)];
+                }
                 $this->classify(
                     $site,
                     Inventory::query()->findOrFail($change->inventoryId),
                     $change->targetWear,
                     $change->requestedQuantity,
                 );
+            }
+            if ($history) {
+                app(SiteEventRecorder::class)->record($site, 'inventory', ['changes' => $history]);
             }
         });
     }

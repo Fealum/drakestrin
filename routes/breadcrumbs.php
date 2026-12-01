@@ -14,6 +14,7 @@ use App\Models\Board\Thread;
 use App\Models\Dictionary\Key;
 use App\Models\Dictionary\Word;
 use App\Models\Economy\Company;
+use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
 use App\Models\Encyclopedia\Page;
 use App\Models\Territory\Location;
@@ -154,6 +155,11 @@ Breadcrumbs::for('company.worker', function (BreadcrumbTrail $trail, CompanyWork
     }
 
     $trail->push($worker->name, route('company.worker', $worker->id));
+});
+
+Breadcrumbs::for('company.site.history', function (BreadcrumbTrail $trail, Company $company, CompanySite $site) {
+    $trail->parent('company.view', $company);
+    $trail->push($site->name.' · Verlauf', route('company.site.history', ['company' => $company, 'site' => $site]));
 });
 
 Breadcrumbs::for('board', function (BreadcrumbTrail $trail) {

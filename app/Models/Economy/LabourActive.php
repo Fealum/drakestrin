@@ -13,6 +13,7 @@ class LabourActive extends Model
     protected $dateFormat = 'U';
 
     protected $fillable = [
+        'uses_work_calendar', 'waiting_since',
         'company_worker_id',
         'labour_id',
         'since',
@@ -33,6 +34,7 @@ class LabourActive extends Model
     public $timestamps = false;
 
     protected $casts = [
+        'uses_work_calendar' => 'boolean', 'waiting_since' => 'integer',
         'company_worker_id' => 'integer',
         'labour_id' => 'integer',
         'since' => 'datetime',

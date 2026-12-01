@@ -9,7 +9,7 @@ class CompanyWorkerPolicy
 {
     public function view(?User $user, CompanyWorker $worker): bool
     {
-        return true;
+        return $user !== null && $this->owns($user, $worker);
     }
 
     public function manage(User $user, CompanyWorker $worker): bool

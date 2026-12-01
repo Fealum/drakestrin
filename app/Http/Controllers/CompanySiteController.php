@@ -2,16 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Economy\UpdateSiteScheduleRequest;
 use App\Models\Economy\Company;
 use App\Models\Economy\CompanySite;
+use App\Services\Economy\SiteEventRecorder;
+use App\Services\Economy\SiteScheduleService;
+use App\Services\Economy\WorkCalendar;
 use App\Services\PermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CompanySiteController extends Controller
 {
+    public function schedule(UpdateSiteScheduleRequest $request, Company $company, CompanySite $site): RedirectResponse
+    {
+        $this->assertCompany($company, $site);
+        try {
+            app(SiteScheduleService::class)->change($site, $request->integer('start_hour'));
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('company.view', $company).'#site-'.$site->id);
+        }
+
+        return redirect()->route('company.view', $company)->withFragment('site-'.$site->id);
+    }
+
     public function __construct(PermissionService $permissionService)
     {
         parent::__construct($permissionService);
@@ -20,32 +37,61 @@ class CompanySiteController extends Controller
     public function store(Request $request, Company $company): RedirectResponse
     {
         $this->authorize('manage', $company);
-        $data = $request->validate($this->rules($company));
+        $data = $this->validatedData($request, $company);
 
-        $company->sites()->create([
+        $site = $company->sites()->create([
             'name' => trim($data['name']),
             'location_id' => (int) $data['location_id'],
         ]);
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     public function update(Request $request, Company $company, CompanySite $site): RedirectResponse
     {
         $this->assertCompany($company, $site);
         $this->authorize('update', $site);
-        $data = $request->validate($this->rules($company, $site));
+        $data = $this->validatedData($request, $company, $site);
         $newLocationId = (int) $data['location_id'];
 
         if ($site->location_id !== null
             && $newLocationId !== (int) $site->location_id
             && ($site->inventory()->exists() || $site->workers()->exists())) {
-            return back()->withErrors(['location_id' => 'Ein Standort mit Inventar oder Beschäftigten kann nicht verlegt werden.']);
+            return redirect()->route('company.view', $company)->withFragment('site-'.$site->id)
+                ->withInput()->withErrors(['location_id' => 'Ein Standort mit Inventar oder Beschäftigten kann nicht verlegt werden.']);
         }
 
-        $site->update(['name' => trim($data['name']), 'location_id' => $newLocationId]);
+        DB::transaction(function () use ($site, $data, $newLocationId) {
+            $site->company()->lockForUpdate()->firstOrFail();
+            $site->refresh();
+            if ($site->location_id !== null && $newLocationId !== (int) $site->location_id
+                && ($site->inventory()->exists() || $site->workers()->exists())) {
+                throw ValidationException::withMessages(['location_id' => 'Ein Standort mit Inventar oder Beschäftigten kann nicht verlegt werden.'])
+                    ->redirectTo(route('company.view', $site->company_id).'#site-'.$site->id);
+            }
+            $resolving = $site->location_id === null;
+            $site->update(['name' => trim($data['name']), 'location_id' => $newLocationId]);
+            if ($resolving) {
+                $calendar = app(WorkCalendar::class);
+                foreach ($site->workers()->with('activeLabours.currentRun')->get() as $worker) {
+                    foreach ($worker->activeLabours as $task) {
+                        if (! $task->uses_work_calendar) {
+                            continue;
+                        }
+                        if ($run = $task->currentRun) {
+                            $due = $calendar->completion($site, now()->timestamp, $run->required_work_seconds - $run->worked_seconds);
+                            $run->update(['progress_at' => now()->timestamp, 'due_at' => $due]);
+                        } else {
+                            $due = $calendar->nextStart($site, now()->timestamp);
+                        }
+                        $task->update(['until' => $due]);
+                    }
+                }
+                app(SiteEventRecorder::class)->record($site, 'location', ['location_id' => $newLocationId]);
+            }
+        });
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     public function headquarters(Company $company, CompanySite $site): RedirectResponse
@@ -55,7 +101,7 @@ class CompanySiteController extends Controller
         abort_if($site->location_id === null, 422, 'Ein ungeklärter Standort kann nicht Hauptsitz werden.');
         $company->update(['headquarters_site_id' => $site->id]);
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     public function destroy(Request $request, Company $company, CompanySite $site): RedirectResponse
@@ -88,7 +134,16 @@ class CompanySiteController extends Controller
             $site->delete();
         });
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$company->headquarters_site_id);
+    }
+
+    private function validatedData(Request $request, Company $company, ?CompanySite $site = null): array
+    {
+        try {
+            return $request->validate($this->rules($company, $site));
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('company.view', $company).'#'.($site ? 'site-'.$site->id : 'company-add-site'));
+        }
     }
 
     private function rules(Company $company, ?CompanySite $site = null): array

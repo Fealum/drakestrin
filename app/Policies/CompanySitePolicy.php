@@ -9,6 +9,16 @@ use App\Support\CompanyRepresentativeRole;
 
 class CompanySitePolicy
 {
+    public function viewOperations(User $user, CompanySite $site): bool
+    {
+        return $this->manageWorkers($user, $site);
+    }
+
+    public function viewHistory(User $user, CompanySite $site): bool
+    {
+        return $this->viewOperations($user, $site);
+    }
+
     public function view(?User $user, CompanySite $site): bool
     {
         return true;

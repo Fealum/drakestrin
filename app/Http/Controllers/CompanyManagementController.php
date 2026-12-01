@@ -96,7 +96,7 @@ class CompanyManagementController extends Controller
         ]);
         $this->recordRoleEvent($company, $representative->character_id, $role->value, 'appointed', $request, $representative->company_site_id);
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return $this->representativeRedirect($company, $representative);
     }
 
     public function destroyRepresentative(
@@ -112,7 +112,16 @@ class CompanyManagementController extends Controller
         $this->recordRoleEvent($company, $representative->character_id, $representative->role->value, 'dismissed', $request, $representative->company_site_id);
         $representative->delete();
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return $this->representativeRedirect($company, $representative);
+    }
+
+    private function representativeRedirect(Company $company, CompanyRepresentative $representative): RedirectResponse
+    {
+        $response = redirect()->route('company.view', $company);
+
+        return $representative->company_site_id === null
+            ? $response
+            : $response->withFragment('site-'.$representative->company_site_id);
     }
 
     public function storeOwner(Request $request, Company $company): RedirectResponse

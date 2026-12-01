@@ -80,4 +80,4 @@
     <textarea id="description" name="description" maxlength="65535">{{ old('description', $company->description ?? '') }}</textarea>
 </p>
 
-<button type="submit">{{ $submitLabel }}</button>
+<x-button type="submit">{{ $submitLabel }}</x-button>

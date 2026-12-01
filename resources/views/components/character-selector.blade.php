@@ -71,7 +71,7 @@
         value: @js($value),
     })"
 >
-    <label for="{{ $inputId }}">{{ $label }}</label>
+    <label id="{{ $inputId }}-label" for="{{ $inputId }}" x-bind:for="enhanced ? @js($inputId.'-search') : @js($inputId)">{{ $label }}</label>
 
     <input
         class="character-selector-id"
@@ -82,22 +82,25 @@
         value="{{ $value }}"
         x-model="idText"
         x-bind:name="enhanced ? null : name"
+        x-show="! enhanced"
     >
     <input type="hidden" x-model="idText" x-bind:name="enhanced ? name : null">
 
     <div class="character-selector-enhanced" x-cloak>
         <div class="character-selector-selected" x-show="selected">
-            <button type="button" x-on:click="clear()">
+            <x-button variant="plain" x-on:click="clear()">
                 <img :src="selected?.avatar" alt="">
                 <span x-text="selected?.name"></span>
                 <span aria-hidden="true">&times;</span>
-            </button>
+            </x-button>
         </div>
 
         <div class="character-selector-search" x-show="! selected">
             <span class="fa fa-refresh fa-spin" x-show="loading" title="Sucht ..."></span>
             <input
                 type="search"
+                id="{{ $inputId }}-search"
+                aria-labelledby="{{ $inputId }}-label"
                 placeholder="{{ $placeholder }}"
                 x-model="query"
                 x-on:input.debounce.250ms="search"

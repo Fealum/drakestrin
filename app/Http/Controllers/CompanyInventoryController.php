@@ -26,6 +26,6 @@ class CompanyInventoryController extends Controller
         abort_unless((int) $site->company_id === (int) $company->id, 404);
         $this->inventory->classifyMany($site, $request->changes());
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 }

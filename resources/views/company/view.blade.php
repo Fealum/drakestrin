@@ -1,4 +1,18 @@
 <x-main-layout :title="$company->name" css="company_view">
+    @push('scripts')
+    <script defer src="{{ asset('js/company-site-navigation.js') }}"></script>
+    @endpush
+    <x-slot:moreCss>
+        <style>
+            @foreach ($company->sites as $site)
+            #company-site-area:not([data-site-navigation-enhanced]):has(> #site-{{ $site->id }}:target) #company-site-tabs a[href="#site-{{ $site->id }}"],
+            @endforeach
+            #company-site-area:not([data-site-navigation-enhanced]):has(> #company-add-site:target) #company-site-tabs a[href="#company-add-site"],
+            #company-site-area:not([data-site-navigation-enhanced], :has(> section:target)) #company-site-tabs li:first-child > a {
+                --site-tab-accent: var(--control-green);
+            }
+        </style>
+    </x-slot:moreCss>
     @if ($canEdit)
     <x-slot:headingActions>
         <x-icon-action icon="edit" label="Betrieb bearbeiten" :href="route('company.edit', $company)" />
@@ -10,17 +24,29 @@
     </div>
     @endif
 
-    <p>{{ $company->description }}</p>
-    @if ($company->sites->count() === 1 && $company->sites->first()?->location)
-    <p>Standort: <a href="{{ route('location.view', $company->sites->first()->location) }}">{{ $company->sites->first()->location->name }}</a></p>
+    @if (filled($company->description))
+    <p id="company-introduction">{{ $company->description }}</p>
     @endif
 
+    <section id="company-people" aria-label="Betriebsleitung">
     <section class="company-people" aria-labelledby="company-owners-heading">
-        <h3 id="company-owners-heading">Eigentümer</h3>
-        <ol>
+        <header>
+            <h3 id="company-owners-heading">Eigentümer</h3>
+            @if ($canManageOwners)
+            <x-icon-dialog id="company-add-owner" icon="create" label="Miteigentümer ernennen" :open="old('_company_dialog') === 'company-add-owner'">
+                <form action="{{ route('company.owner.store', $company) }}" method="post">
+                    @csrf
+                    <input type="hidden" name="_company_dialog" value="company-add-owner">
+                    <x-character-selector name="character_id" input-id="company-owner-character" :endpoint="route('board.ajax_get_chars')" label="Miteigentümer" placeholder="Charakter suchen ..." :value="old('_company_dialog') === 'company-add-owner' ? old('character_id') : null" />
+                    <x-button type="submit">Miteigentümer ernennen</x-button>
+                </form>
+            </x-icon-dialog>
+            @endif
+        </header>
+        <ul role="list">
             @foreach ($company->owners as $owner)
             <li>
-                <a href="{{ route('user.character', $owner->character) }}">{{ $owner->character?->name ?? 'Unbekannter Charakter' }}</a>
+                <x-character-link :character="$owner->character" />
                 @if (auth()->check() && (int) $owner->character?->user_id === (int) auth()->id() && $company->owners->count() > 1)
                 <x-icon-dialog id="company-leave-owner-{{ $owner->id }}" icon="delete" label="Als Eigentümer ausscheiden" :danger="true" :open="old('_company_dialog') === 'company-leave-owner-'.$owner->id">
                     <form action="{{ route('company.owner.destroy', ['company' => $company, 'owner' => $owner]) }}" method="post">
@@ -36,68 +62,84 @@
                 @endif
             </li>
             @endforeach
-        </ol>
-        @if ($canManageOwners)
-        <form action="{{ route('company.owner.store', $company) }}" method="post">
-            @csrf
-            <x-character-selector name="character_id" input-id="company-owner-character" :endpoint="route('board.ajax_get_chars')" label="Miteigentümer" placeholder="Charakter suchen ..." />
-            <button type="submit">Miteigentümer ernennen</button>
-        </form>
-        @endif
+        </ul>
     </section>
 
     <section class="company-people" aria-labelledby="company-representatives-heading">
-        <h3 id="company-representatives-heading">Geschäftsführung</h3>
-        <ol>
+        <header>
+            <h3 id="company-representatives-heading">Geschäftsführung</h3>
+            @if ($canManageManagers)
+            <x-icon-dialog id="company-add-manager" icon="create" label="Geschäftsführung ernennen" :open="old('_company_dialog') === 'company-add-manager'">
+                <form action="{{ route('company.representative.store', $company) }}" method="post">
+                    @csrf
+                    <input type="hidden" name="_company_dialog" value="company-add-manager">
+                    <input type="hidden" name="role" value="manager">
+                    <x-character-selector name="character_id" input-id="company-manager-character" :endpoint="route('board.ajax_get_chars')" label="Geschäftsführung" placeholder="Charakter suchen ..." :value="old('_company_dialog') === 'company-add-manager' ? old('character_id') : null" />
+                    <x-button type="submit">Geschäftsführung ernennen</x-button>
+                </form>
+            </x-icon-dialog>
+            @endif
+        </header>
+        <ul role="list">
             @foreach ($company->representatives->where('role', \App\Support\CompanyRepresentativeRole::MANAGER) as $representative)
             <li>
-                <a href="{{ route('user.character', $representative->character) }}">{{ $representative->character?->name ?? 'Unbekannter Charakter' }}</a>
+                <x-character-link :character="$representative->character" />
                 @if ($canManageManagers)
-                <form class="company-inline-form" action="{{ route('company.representative.destroy', ['company' => $company, 'representative' => $representative]) }}" method="post">
-                    @csrf @method('delete')
-                    <button type="submit">Bevollmächtigung beenden</button>
-                </form>
+                <x-icon-dialog id="company-dismiss-manager-{{ $representative->id }}" icon="delete" label="Bevollmächtigung beenden" :danger="true">
+                    <form action="{{ route('company.representative.destroy', ['company' => $company, 'representative' => $representative]) }}" method="post">
+                        @csrf @method('delete')
+                        <p>{{ $representative->character?->name ?? 'Dieser Charakter' }} verliert die Befugnisse der Geschäftsführung.</p>
+                        <x-button type="submit">Bevollmächtigung beenden</x-button>
+                    </form>
+                </x-icon-dialog>
                 @endif
             </li>
             @endforeach
-        </ol>
-
-        @if ($canManageManagers)
-        <form action="{{ route('company.representative.store', $company) }}" method="post">
-            @csrf
-            <input type="hidden" name="role" value="manager">
-            <x-character-selector name="character_id" input-id="company-manager-character" :endpoint="route('board.ajax_get_chars')" label="Geschäftsführung" placeholder="Charakter suchen ..." />
-            <button type="submit">Geschäftsführung ernennen</button>
-        </form>
-        @endif
+        </ul>
 
     </section>
+    </section>
 
-    @if ($canManage)
-    <details class="company-add-site">
-        <summary>Weiteren Standort anlegen</summary>
-        <form action="{{ route('company.site.store', $company) }}" method="post">
-            @csrf
-            <label>Name <input name="name" maxlength="255" required></label>
-            <label>Ort
-                <select name="location_id" required>
-                    @foreach ($locations as $location)<option value="{{ $location['id'] }}">{{ $location['label'] }}</option>@endforeach
-                </select>
-            </label>
-            <button type="submit">Standort anlegen</button>
-        </form>
-    </details>
-    @endif
-
+    <section id="company-site-area" aria-label="Standorte">
     @if ($company->sites->count() > 1)
-    <ul class="company-site-tabs" aria-label="Standorte">@foreach ($company->sites as $site)<li><a href="#site-{{ $site->id }}">{{ $site->name }}</a></li>@endforeach</ul>
+    <ul id="company-site-tabs" aria-label="Standorte">
+        @foreach ($company->sites as $site)
+        <li><a href="#site-{{ $site->id }}">
+            {{ $site->name }}
+            @if ((int) $company->headquarters_site_id === (int) $site->id)
+            <span class="company-headquarters" role="img" aria-label="Hauptsitz" title="Hauptsitz"><x-icon name="star" /><span class="icon-action-label">Hauptsitz</span></span>
+            @endif
+        </a></li>
+        @endforeach
+        @if ($canManage)
+        <li><x-icon-action icon="create" label="Weiteren Standort anlegen" href="#company-add-site" /></li>
+        @endif
+    </ul>
     @endif
 
-    <div class="company-sites @if($company->sites->count() > 1) company-sites--tabs @endif">
         @foreach ($company->sites as $site)
         @include('company._site', ['site' => $site])
         @endforeach
-    </div>
+        @if ($canManage)
+        <section id="company-add-site" aria-labelledby="company-add-site-heading">
+            <h3 id="company-add-site-heading">Weiteren Standort anlegen</h3>
+            <form action="{{ route('company.site.store', $company) }}" method="post">
+                @csrf
+                <label>Name <input name="name" value="{{ old('_company_dialog') === 'company-add-site' ? old('name') : '' }}" maxlength="255" required></label>
+                <input type="hidden" name="_company_dialog" value="company-add-site">
+                <label>Ort
+                    <select name="location_id" required>
+                        @foreach ($locations as $location)<option value="{{ $location['id'] }}" @selected(old('_company_dialog') === 'company-add-site' && (int) old('location_id') === (int) $location['id'])>{{ $location['label'] }}</option>@endforeach
+                    </select>
+                </label>
+                <x-button type="submit">Standort anlegen</x-button>
+                @if ($company->sites->count() === 1)
+                <a href="#site-{{ $company->sites->first()->id }}">Abbrechen</a>
+                @endif
+            </form>
+        </section>
+        @endif
+    </section>
 
-    @include('transfer._ledger', ['transfers' => $transfers])
+    @include('transfer._ledger', ['transfers' => $transfers, 'heading' => 'Warenverkehr des Betriebs'])
 </x-main-layout>

@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyInventoryController;
 use App\Http\Controllers\CompanyManagementController;
 use App\Http\Controllers\CompanySiteController;
+use App\Http\Controllers\CompanySiteHistoryController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DictionaryController;
 use App\Http\Controllers\EncyclopediaController;
@@ -174,9 +175,9 @@ Route::controller(CompanyController::class)->group(function () {
     Route::get('/company/worker/{worker}', 'worker')->name('company.worker');
     Route::post('/company/worker/{worker}', 'assignLabour')->name('company.assign_labour');
     Route::post('/company/labour/{activeLabour}/stop', 'stopLabour')->name('company.stop_labour');
-    Route::get('/company/{company}/sites/{site}/hire/{type?}', 'hire')->name('company.hire');
-    Route::get('/company/fire/{worker}', 'fire')->name('company.fire');
-    Route::get('/company/{company}/sites/{site}/pay', 'pay')->name('company.pay');
+    Route::post('/company/{company}/sites/{site}/hire/{type?}', 'hire')->name('company.hire');
+    Route::post('/company/fire/{worker}', 'fire')->name('company.fire');
+    Route::post('/company/{company}/sites/{site}/pay', 'pay')->name('company.pay');
 });
 
 Route::controller(CompanyManagementController::class)->group(function () {
@@ -192,6 +193,9 @@ Route::controller(CompanyManagementController::class)->group(function () {
 
 Route::put('/company/{company}/sites/{site}/inventory', [CompanyInventoryController::class, 'update'])
     ->name('company.inventory.update');
+
+Route::get('/company/{company}/sites/{site}/history', CompanySiteHistoryController::class)->name('company.site.history');
+Route::post('/company/{company}/sites/{site}/schedule', [CompanySiteController::class, 'schedule'])->name('company.site.schedule');
 
 Route::controller(CompanySiteController::class)->group(function () {
     Route::post('/company/{company}/sites', 'store')->name('company.site.store');

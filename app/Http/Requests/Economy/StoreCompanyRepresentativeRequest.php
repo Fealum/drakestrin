@@ -62,4 +62,17 @@ class StoreCompanyRepresentativeRequest extends FormRequest
             }
         }];
     }
+
+    protected function getRedirectUrl(): string
+    {
+        $company = $this->route('company');
+        $role = CompanyRepresentativeRole::tryFrom((string) $this->input('role'));
+        $siteId = filter_var($this->input('company_site_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($role?->isSiteSpecific() && $siteId !== false && $company->sites()->whereKey($siteId)->exists()) {
+            return route('company.view', $company).'#site-'.$siteId;
+        }
+
+        return parent::getRedirectUrl();
+    }
 }

@@ -9,16 +9,19 @@ use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
 use App\Models\Economy\Labour;
 use App\Models\Economy\LabourActive;
+use App\Repositories\Economy\SiteHistoryRepository;
 use App\Repositories\Economy\TransferRepository;
 use App\Repositories\Territory\LocationRepository;
+use App\Services\Economy\PayrollService;
 use App\Services\Economy\ProductionService;
+use App\Services\Economy\SiteEventRecorder;
 use App\Services\InventoryService;
 use App\Services\PermissionService;
-use App\Support\Currency;
 use App\Support\InventoryMutationClock;
 use App\Support\InventoryMutationKind;
 use App\Support\InventoryStockState;
 use App\Support\PermissionEntityType;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -57,18 +60,33 @@ class CompanyController extends Controller
         $company->load([
             'owners.character.user',
             'territory',
-            'sites' => fn ($query) => $query->with([
-                'inventory.item',
+            'sites' => fn ($query) => $query->withExists('inventory')->with([
                 'location',
-                'productionRuns' => fn ($query) => $query->limit(10),
+                'schedules',
                 'representatives.character.user',
-                'workers.activeLabours.labour.components.item',
+                'workers' => fn ($query) => $query->without('activeLabours'),
             ]),
             'representatives.site',
             'representatives.character.user',
         ]);
 
+        $company->sites->each(fn ($site) => $site->setRelation('company', $company));
+        $stockSites = $company->sites->filter(fn ($site) => auth()->user()?->can('viewInventory', $site));
+        (new Collection($stockSites->all()))->load('inventory.item');
+        $operationalSites = $company->sites->filter(fn ($site) => auth()->user()?->can('viewOperations', $site));
+        (new Collection($operationalSites->flatMap->workers->all()))
+            ->load(['activeLabours.labour.components.item', 'activeLabours.currentRun']);
         $company->sites->each(function (CompanySite $site) {
+            if (! $site->relationLoaded('inventory')) {
+                $site->setRelation('inventory', new Collection);
+            }
+            if (auth()->user()?->can('viewHistory', $site)) {
+                $site->setAttribute('recent_history', app(SiteHistoryRepository::class)->paginate($site, perPage: 5)->getCollection());
+            }
+            $site->workers->each(function (CompanyWorker $worker) use ($site) {
+                $worker->setRelation('site', $site);
+                $worker->activeLabours->each(fn ($task) => $task->setRelation('companyWorker', $worker));
+            });
             $site->setAttribute('inventory_groups', $site->inventory
                 ->where('wear', '!=', InventoryStockState::COMMITTED_TOOL->value)
                 ->groupBy(fn ($inventory) => $inventory->item?->stackable
@@ -94,7 +112,7 @@ class CompanyController extends Controller
             'locations' => app(LocationRepository::class)->options(),
             'transfers' => $this->transfers->paginateForParticipants(
                 PermissionEntityType::COMPANY_SITE,
-                $company->sites->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                $company->sites->filter(fn ($site) => auth()->user()?->can('viewHistory', $site))->pluck('id')->map(fn ($id) => (int) $id)->all(),
             ),
         ]);
     }
@@ -108,9 +126,12 @@ class CompanyController extends Controller
             'activeLabours.currentRun',
             'company.owners.character.user',
             'site.location',
+            'site.inventory.item',
+            'site.schedules',
             'productionRuns' => fn ($query) => $query->limit(10),
         ]);
 
+        $worker->activeLabours->each(fn ($task) => $task->setRelation('companyWorker', $worker));
         $this->setLocation($worker);
 
         return view('company.worker', [
@@ -134,23 +155,28 @@ class CompanyController extends Controller
         if ($type === 5 && $site->workers()->where('type', 5)->exists()) {
             $this->flashMessage('error', 'company.hire_already_clerk');
 
-            return redirect()->route('company.view', ['company' => $company->id]);
+            return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
         }
 
         $workerName = $this->randomWorkerName();
 
-        CompanyWorker::create([
-            'name' => $workerName,
-            'type' => $type,
-            'company_id' => $company->id,
-            'company_site_id' => $site->id,
-            'hired' => now()->timestamp,
-            'paid' => now()->timestamp,
-        ]);
+        DB::transaction(function () use ($company, $site, $type, $workerName) {
+            $company->newQuery()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            abort_if($type === 5 && $site->workers()->where('type', 5)->exists(), 422);
+            $worker = CompanyWorker::create([
+                'name' => $workerName,
+                'type' => $type,
+                'company_id' => $company->id,
+                'company_site_id' => $site->id,
+                'hired' => now()->timestamp,
+                'paid' => now()->timestamp,
+            ]);
+            app(SiteEventRecorder::class)->record($site, 'hired', ['worker' => $workerName], $worker->id);
+        });
 
         $this->flashMessage('success', 'company.hire', ['workername' => $workerName]);
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     public function assignLabour(AssignLabourRequest $request, CompanyWorker $worker): RedirectResponse
@@ -218,8 +244,12 @@ class CompanyController extends Controller
         }
 
         $settlement = DB::transaction(function () use ($worker, $site) {
+            $site->company()->lockForUpdate()->firstOrFail();
+            $worker->refresh();
+            abort_if($worker->activeLabours()->exists(), 422);
             $settlement = $this->settleWorkerSalary($worker, $site);
 
+            app(SiteEventRecorder::class)->record($site, 'dismissed', ['worker' => $worker->name, 'amount' => $settlement['paid'], 'unpaid' => $settlement['unpaid']], $worker->id);
             $worker->delete();
 
             return $settlement;
@@ -227,7 +257,7 @@ class CompanyController extends Controller
 
         $this->flashMessage('success', 'company.fire', $settlement);
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     public function pay(Company $company, CompanySite $site): RedirectResponse
@@ -235,106 +265,7 @@ class CompanyController extends Controller
         abort_unless((int) $site->company_id === (int) $company->id, 404);
         Gate::authorize('manageWorkers', $site);
 
-        $paid = DB::transaction(function () use ($company, $site) {
-            $company = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
-            $balance = $this->inventory->available(
-                1,
-                PermissionEntityType::COMPANY_SITE,
-                $site->id,
-                InventoryStockState::RESERVED->value,
-            );
-
-            if ($balance <= 0) {
-                return null;
-            }
-
-            $paid = [
-                'paid' => 0,
-                'sumpaid' => 0,
-                'unpaid' => 0,
-                'months' => 0,
-            ];
-
-            $workers = $site->workers()
-                ->orderBy('paid')
-                ->lockForUpdate()
-                ->get();
-
-            $payroll = [];
-
-            foreach ($workers as $worker) {
-                ['months' => $months] = $this->owedSalaryDetails($worker);
-
-                if ($months === 0) {
-                    continue;
-                }
-
-                $payroll[$worker->id] = [
-                    'worker' => $worker,
-                    'paid_at' => $worker->paid?->timestamp ?? now()->timestamp,
-                    'monthly_salary' => $this->monthlySalary($worker),
-                    'months_remaining' => $months,
-                    'months_paid' => 0,
-                ];
-            }
-
-            $remainingBalance = $balance;
-
-            while (true) {
-                $nextWorkerId = null;
-
-                foreach ($payroll as $workerId => $entry) {
-                    if ($entry['months_remaining'] < 1 || $entry['monthly_salary'] > $remainingBalance) {
-                        continue;
-                    }
-
-                    if ($nextWorkerId === null
-                        || $entry['paid_at'] < $payroll[$nextWorkerId]['paid_at']
-                        || ($entry['paid_at'] === $payroll[$nextWorkerId]['paid_at'] && $workerId < $nextWorkerId)
-                    ) {
-                        $nextWorkerId = $workerId;
-                    }
-                }
-
-                if ($nextWorkerId === null) {
-                    break;
-                }
-
-                $monthlySalary = $payroll[$nextWorkerId]['monthly_salary'];
-                $payroll[$nextWorkerId]['paid_at'] += CompanyWorker::SALARY_PERIOD_SECONDS;
-                $payroll[$nextWorkerId]['months_remaining']--;
-                $payroll[$nextWorkerId]['months_paid']++;
-                $remainingBalance -= $monthlySalary;
-                $paid['sumpaid'] += $monthlySalary;
-                $paid['months']++;
-            }
-
-            foreach ($payroll as $entry) {
-                if ($entry['months_paid'] > 0) {
-                    $entry['worker']->update(['paid' => $entry['paid_at']]);
-                    $paid['paid']++;
-                }
-
-                if ($entry['months_remaining'] > 0) {
-                    $paid['unpaid']++;
-                }
-            }
-
-            if ($paid['sumpaid'] > 0) {
-                $debited = $this->inventory->debitStack(
-                    1,
-                    $paid['sumpaid'],
-                    PermissionEntityType::COMPANY_SITE,
-                    $site->id,
-                    InventoryStockState::RESERVED->value,
-                    $this->simulationContext(InventoryMutationKind::CONSUMPTION, 'company_site', $site->id),
-                );
-
-                throw_unless($debited === $paid['sumpaid'], \RuntimeException::class, 'The payroll balance changed during payment.');
-            }
-
-            return $paid;
-        });
+        $paid = app(PayrollService::class)->pay($site);
 
         if ($paid === null) {
             $this->flashMessage('error', 'company.pay_no_money');
@@ -342,7 +273,7 @@ class CompanyController extends Controller
             $this->flashMessage('info', 'company.pay', $paid);
         }
 
-        return redirect()->route('company.view', ['company' => $company->id]);
+        return redirect()->route('company.view', ['company' => $company->id])->withFragment('site-'.$site->id);
     }
 
     private function workload(CompanyWorker $worker): float
@@ -391,12 +322,14 @@ class CompanyController extends Controller
         return $firstNames[array_rand($firstNames)].' '.$lastNames[array_rand($lastNames)];
     }
 
-    /**
-     * @return array{workername:string, owed:int, paid:int, unpaid:int}
-     */
+    private function simulationContext(InventoryMutationKind $kind, string $sourceType, int $sourceId): InventoryMutationContext
+    {
+        return new InventoryMutationContext($kind, InventoryMutationClock::SIMULATION, now()->timestamp, $sourceType, $sourceId);
+    }
+
     private function settleWorkerSalary(CompanyWorker $worker, CompanySite $site): array
     {
-        $owed = $this->owedSalary($worker);
+        $owed = app(PayrollService::class)->owedSalary($worker);
         $paid = 0;
 
         if ($owed > 0) {
@@ -416,43 +349,5 @@ class CompanyController extends Controller
             'paid' => $paid,
             'unpaid' => max(0, $owed - $paid),
         ];
-    }
-
-    private function owedSalary(CompanyWorker $worker): int
-    {
-        return $this->owedSalaryDetails($worker)['owed'];
-    }
-
-    private function simulationContext(InventoryMutationKind $kind, string $sourceType, int $sourceId): InventoryMutationContext
-    {
-        return new InventoryMutationContext(
-            $kind,
-            InventoryMutationClock::SIMULATION,
-            now()->timestamp,
-            $sourceType,
-            $sourceId,
-        );
-    }
-
-    /**
-     * @return array{months:int,owed:int}
-     */
-    private function owedSalaryDetails(CompanyWorker $worker): array
-    {
-        $paidAt = $worker->paid?->timestamp ?? now()->timestamp;
-        $months = (int) floor((now()->timestamp - $paidAt) / 2592000);
-
-        if ($months <= 0) {
-            return ['months' => 0, 'owed' => 0];
-        }
-
-        return ['months' => $months, 'owed' => $months * $this->monthlySalary($worker)];
-    }
-
-    private function monthlySalary(CompanyWorker $worker): int
-    {
-        $salary = (int) $worker->type === 1 ? 3 : (int) $worker->type + 1;
-
-        return Currency::TEN_PER_TUK * $salary;
     }
 }

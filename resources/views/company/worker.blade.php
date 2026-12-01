@@ -7,31 +7,26 @@
         <li>Standort: {{ $worker->site->name }}</li>
         @endif
         @if ($canFire)
-        <li><a href="{{ route('company.fire', $worker) }}">entlassen</a></li>
+        <li><form action="{{ route('company.fire', $worker) }}" method="post">@csrf<x-button type="submit">entlassen</x-button></form></li>
         @endif
         <li>
             <p>
                 Eingestellt am <x-datetime :time="$worker->hired" />;
-                Lohn gezahlt am <x-datetime :time="$worker->paid" />
+                Lohn bezahlt bis <x-datetime :time="$worker->paid" />
                 @if ($worker->salaryStatus())
                 &mdash; {{ $worker->salaryStatus() }}
                 @endif
             </p>
         </li>
         @if ((int) $worker->type === 5 && $worker->company && $worker->site)
-        <li><a href="{{ route('company.pay', ['company' => $worker->company, 'site' => $worker->site]) }}">Löhne auszahlen</a></li>
+        <li><form action="{{ route('company.pay', ['company' => $worker->company, 'site' => $worker->site]) }}" method="post">@csrf<x-button type="submit">Löhne auszahlen</x-button></form></li>
         @elseif ($worker->activeLabours->isNotEmpty())
             @foreach ($worker->activeLabours as $activeLabour)
             @php($labour = $activeLabour->labour)
             @if ($labour)
             <li>
-                <b>@if ($activeLabour->instances > 1){{ $activeLabour->instances }} mal @endif{{ $labour->name }}@if ($activeLabour->nextinsta != 0) (danach {{ $activeLabour->nextinsta }} Instanzen)@endif</b><br>
-                Seit: <x-datetime :time="$activeLabour->since" />.<br>
-                @if ($activeLabour->pause_reason === \App\Support\ProductionPauseReason::STRIKE)
-                Pausiert seit: <x-datetime :time="$activeLabour->paused_at" />.<br>
-                @else
-                Bis: <x-datetime :time="$activeLabour->until" />.<br>
-                @endif
+                <b>@if ($activeLabour->instances > 1){{ $activeLabour->instances }} mal @endif{{ $labour->name }}@if ($activeLabour->nextinsta != 0) (danach {{ $activeLabour->nextinsta }} Durchgänge gleichzeitig)@endif</b><br>
+                @include('company._task-status', ['task' => $activeLabour])
                 Anzahl:
                 @if ($activeLabour->quantity === -1)
                 &infin;
@@ -57,7 +52,7 @@
                 @if ($canAssignLabour && !$activeLabour->stop_requested_at)
                 <form action="{{ route('company.stop_labour', $activeLabour) }}" method="post">
                     @csrf
-                    <button type="submit">Arbeit beenden</button>
+                    <x-button type="submit">Arbeit beenden</x-button>
                 </form>
                 @endif
             </li>
@@ -89,7 +84,7 @@
                 <input name="labour" value="{{ $labour->id }}" id="labour-{{ $labour->id }}" type="radio" @checked($loop->first)>
                 <label for="labour-{{ $labour->id }}">
                     <p>{{ $labour->name }}</p>
-                    <p>(Dauert {{ $labour->duration }} Sekunden, maximal {{ max(1, (int) floor((1 - $workload) * $labour->workload)) }} Instanzen.)</p>
+                    <p>(Dauert {{ $labour->duration }} Arbeitssekunden, maximal {{ max(1, (int) floor((1 - $workload) * $labour->workload)) }} Durchgänge gleichzeitig.)</p>
                     @if ($labour->components->isNotEmpty())
                     <p>
                         @foreach ($labour->components->where('type', 0) as $component)
@@ -118,8 +113,8 @@
             <label><input type="radio" name="quantity" value="0" checked> <input type="text" name="quantity_count" value="1"> Mal.</label><br>
             <label><input type="radio" name="quantity" value="-1"> Bis sie abgebrochen wird.</label>
         </p>
-        <p>Wie viele Instanzen sollen ausgeführt werden?<br>
-            <input type="text" name="instances" value="1"> Instanzen.
+        <p>Wie viele Durchgänge sollen gleichzeitig ausgeführt werden?<br>
+            <input type="number" name="instances" min="1" value="1"> Durchgänge gleichzeitig.
         </p>
         <p>Als was soll das Produkt erschaffen werden?<br>
             <label><input type="radio" name="prodas" value="{{ \App\Support\InventoryStockState::PRODUCTION->value }}" checked> Produktionsgut.</label><br>

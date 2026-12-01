@@ -2,18 +2,362 @@
 
 namespace Tests\Feature;
 
+use App\Data\Economy\InventoryMutationContext;
+use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
 use App\Models\Economy\Inventory;
+use App\Models\Economy\LabourActive;
+use App\Models\Economy\Transfer;
 use App\Models\User;
 use App\Services\Economy\LabourProcessor;
+use App\Services\Economy\SiteEventRecorder;
+use App\Services\InventoryService;
 use App\Support\Currency;
+use App\Support\InventoryMutationClock;
+use App\Support\InventoryMutationKind;
 use App\Support\PermissionEntityType;
+use Carbon\Carbon;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CompanyReadTest extends TestCase
 {
+    public function test_resolving_a_provisional_site_does_not_grant_work_for_its_unresolved_past(): void
+    {
+        DB::table('company_sites')->where('id', $this->companySiteId)->update(['location_id' => null]);
+        DB::table('labour_actives')->where('company_worker_id', $this->workerId)->update(['uses_work_calendar' => true]);
+        $this->actingAs(User::findOrFail($this->userId))
+            ->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), [
+                'name' => 'Hauptstandort', 'location_id' => $this->locationId,
+            ])->assertRedirect();
+        $this->assertGreaterThanOrEqual(now()->timestamp, (int) DB::table('labour_actives')->where('company_worker_id', $this->workerId)->value('until'));
+    }
+
+    public function test_employee_submission_preserves_the_active_site(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId))
+            ->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4')
+            ->assertRedirect(url('/company/view/'.$this->companyId).'#site-'.$this->companySiteId);
+    }
+
+    public static function receiptCases(): array
+    {
+        return ['already supplied' => [false, 10], 'needs delivery' => [true, 13]];
+    }
+
+    #[DataProvider('receiptCases')]
+    public function test_receipts_only_delay_production_that_needs_them(bool $needsDelivery, int $finishHour): void
+    {
+        $this->prepareAssignableLabour();
+        DB::table('inventories')->where('item_id', $this->itemId)->where('owner_id', $this->companySiteId)->update(['stack' => $needsDelivery ? 2 : 10]);
+        DB::table('labour_actives')->where('company_worker_id', $this->workerId)->delete();
+        $this->travelTo(Carbon::parse('2026-11-11 08:00', 'Europe/Berlin'));
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        DB::table('labours')->where('id', $this->labourId)->update(['duration' => 3600]);
+        DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'active']);
+        try {
+            $this->actingAs(User::findOrFail($this->userId))->post('/company/worker/'.$this->workerId, [
+                'labour' => $this->labourId, 'quantity' => 0, 'quantity_count' => 2, 'instances' => 1, 'prodas' => -2, 'assignlabour' => 1,
+            ])->assertRedirect();
+            $this->travelTo(Carbon::parse('2026-11-11 12:00', 'Europe/Berlin'));
+            app(InventoryService::class)->add($this->itemId, 20, PermissionEntityType::COMPANY_SITE, $this->companySiteId, -2,
+                new InventoryMutationContext(InventoryMutationKind::ADJUSTMENT, InventoryMutationClock::SIMULATION, now()->timestamp, 'company_site', $this->companySiteId));
+            $this->travelTo(now()->addHour());
+            app(LabourProcessor::class)->processDue();
+            $runs = DB::table('production_runs')->where('company_worker_id', $this->workerId)->orderBy('id')->pluck('completed_at');
+            $this->assertCount(2, $runs);
+            $this->assertSame(Carbon::parse('2026-11-11 '.$finishHour.':00', 'Europe/Berlin')->timestamp, (int) $runs->last());
+        } finally {
+            $this->travelBack();
+            DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'inactive']);
+        }
+    }
+
+    public function test_employee_query_count_does_not_grow_with_workforce(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId));
+        $url = '/company/view/'.$this->companyId;
+        $this->get($url)->assertOk();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->get($url)->assertOk();
+        $small = count(DB::getQueryLog());
+        $worker = DB::table('company_workers')->where('id', $this->workerId)->first();
+        for ($i = 0; $i < 20; $i++) {
+            $data = (array) $worker;
+            unset($data['id']);
+            $data['name'] = $this->prefix.'_extra_'.$i;
+            DB::table('company_workers')->insert($data);
+        }
+        DB::flushQueryLog();
+        $this->get($url)->assertOk();
+        $large = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        $this->assertLessThanOrEqual($small + 2, $large);
+    }
+
+    public function test_worker_roster_illustrates_recipes_without_losing_saved_quantities(): void
+    {
+        $this->prepareAssignableLabour();
+        $this->actingAs(User::findOrFail($this->userId));
+        $url = route('company.view', $this->companyId);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('title="2 × '.$this->prefix.'_item"', false)
+            ->assertSee('class="company-recipe-process"', false)
+            ->assertSee('images/item/1.png', false);
+        $this->assertMatchesRegularExpression('/<small>\s*Lohn bezahlt bis <time\b/', $response->getContent());
+
+        LabourActive::query()->where('company_worker_id', $this->workerId)->firstOrFail()->update([
+            'input_items' => [['item_id' => $this->itemId, 'name' => 'Gespeichertes Material', 'quantity' => 7]],
+            'tool_items' => [],
+            'output_items' => [['item_id' => 0, 'name' => 'Historisches Erzeugnis', 'quantity' => 2]],
+        ]);
+        $this->get($url)->assertOk()
+            ->assertSee('title="7 × Gespeichertes Material"', false)
+            ->assertSee('2 × Historisches Erzeugnis')
+            ->assertDontSee('title="2 × '.$this->prefix.'_item"', false)
+            ->assertDontSee('title="1 × '.$this->prefix.'_tool"', false);
+    }
+
+    public function test_site_events_are_idempotent_and_transactional(): void
+    {
+        $site = CompanySite::findOrFail($this->companySiteId);
+        $events = app(SiteEventRecorder::class);
+        $key = $this->prefix.'_operation';
+        $events->record($site, 'hired', ['worker' => 'Wayront'], $this->workerId, key: $key);
+        $events->record($site, 'hired', ['worker' => 'Wayront'], $this->workerId, key: $key);
+        $this->assertSame(1, DB::table('company_site_events')->where('operation_key', $key)->count());
+        try {
+            DB::transaction(function () use ($events, $site, $key) {
+                $events->record($site, 'dismissed', ['worker' => 'Wayront'], $this->workerId, key: $key.'_rollback');
+                throw new \RuntimeException('rollback');
+            });
+        } catch (\RuntimeException) {
+            $this->assertDatabaseMissing('company_site_events', ['operation_key' => $key.'_rollback']);
+        }
+    }
+
+    public function test_calendar_strike_payment_resumes_at_payment_time_without_losing_overnight_progress(): void
+    {
+        $this->prepareAssignableLabour();
+        DB::table('inventories')->insert([
+            'item_id' => 1, 'stack' => Currency::TEN_PER_TUK * 40, 'wear' => -1,
+            'owner_type' => PermissionEntityType::COMPANY_SITE->value, 'owner_id' => $this->companySiteId,
+            'timelastvalue' => $this->timestamp, 'data' => '',
+        ]);
+        DB::table('labour_actives')->where('company_worker_id', $this->workerId)->delete();
+        $this->travelTo(Carbon::parse('2026-11-11 14:00', 'Europe/Berlin'));
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        DB::table('labours')->where('id', $this->labourId)->update(['duration' => 14400]);
+        DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'active']);
+        try {
+            $this->actingAs(User::findOrFail($this->userId))->post('/company/worker/'.$this->workerId, [
+                'labour' => $this->labourId, 'quantity' => 0, 'quantity_count' => 1, 'instances' => 1, 'prodas' => -2, 'assignlabour' => 1,
+            ])->assertRedirect();
+            $task = LabourActive::where('company_worker_id', $this->workerId)->whereNull('ended_at')->firstOrFail();
+            $strike = Carbon::parse('2026-11-12 08:00', 'Europe/Berlin')->timestamp;
+            DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => $strike - 3 * CompanyWorker::SALARY_PERIOD_SECONDS]);
+            app(LabourProcessor::class)->processDue($strike);
+            $this->assertSame(7200, $task->currentRun()->first()->worked_seconds);
+            $this->assertNotNull($task->fresh()->paused_at);
+            $this->travelTo(Carbon::parse('2026-11-12 12:00', 'Europe/Berlin'));
+            $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay')->assertRedirect();
+            $task->refresh();
+            $this->assertNull($task->paused_at);
+            $this->assertSame(now()->addHours(2)->timestamp, $task->currentRun()->first()->due_at->timestamp);
+            $this->assertDatabaseHas('company_payroll_payments', ['company_site_id' => $this->companySiteId]);
+            $this->assertDatabaseHas('company_payroll_allocations', ['worker_id' => $this->workerId]);
+            $this->travelTo(Carbon::parse('2026-11-12 14:00', 'Europe/Berlin'));
+            app(LabourProcessor::class)->processDue();
+            $this->assertNotNull($task->fresh()->ended_at);
+            $this->assertSame(1, DB::table('company_site_events')->where('company_site_id', $this->companySiteId)->where('kind', 'strike')->count());
+            $this->assertSame(1, DB::table('company_site_events')->where('company_site_id', $this->companySiteId)->where('kind', 'resumed')->count());
+        } finally {
+            $this->travelBack();
+            DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'inactive']);
+        }
+    }
+
+    public function test_activation_preserves_inventory_and_remaining_work_and_is_idempotent(): void
+    {
+        DB::beginTransaction();
+        $this->prepareAssignableLabour();
+        DB::table('labour_actives')->where('company_worker_id', $this->workerId)->delete();
+        $this->travelTo(Carbon::parse('2026-11-11 14:00', 'Europe/Berlin'));
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        DB::table('labours')->where('id', $this->labourId)->update(['duration' => 14400]);
+        try {
+            $this->actingAs(User::findOrFail($this->userId))->post('/company/worker/'.$this->workerId, [
+                'labour' => $this->labourId, 'quantity' => 0, 'quantity_count' => 1, 'instances' => 1, 'prodas' => -2, 'assignlabour' => 1,
+            ])->assertRedirect();
+            $task = LabourActive::where('company_worker_id', $this->workerId)->whereNull('ended_at')->firstOrFail();
+            $this->travelTo(now()->addHour());
+            $inventory = DB::table('inventories')->orderBy('id')->get()->toJson();
+            $this->mock(MaintenanceMode::class, function ($mock) {
+                $mock->shouldReceive('active')->andReturn(true);
+            });
+            $this->artisan('economy:activate-work-calendar')->assertSuccessful();
+            $task->refresh();
+            $run = $task->currentRun;
+            $this->assertTrue($task->uses_work_calendar);
+            $this->assertSame(3600, $run->worked_seconds);
+            $this->assertSame(14400, $run->required_work_seconds);
+            $this->assertSame(Carbon::parse('2026-11-12 10:00', 'Europe/Berlin')->timestamp, $run->due_at->timestamp);
+            $this->assertSame($inventory, DB::table('inventories')->orderBy('id')->get()->toJson());
+            $this->artisan('economy:activate-work-calendar')->assertSuccessful();
+            $this->assertSame(1, $task->runs()->count());
+        } finally {
+            DB::rollBack();
+            $this->travelBack();
+            DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'inactive', 'cutoff' => null]);
+        }
+    }
+
+    public function test_overlapping_schedule_revision_rolls_back(): void
+    {
+        $site = CompanySite::findOrFail($this->companySiteId);
+        $site->schedules()->create(['effective_date' => '2000-01-01', 'start_hour' => 23, 'created_at' => now()->timestamp]);
+        $this->actingAs(User::findOrFail($this->userId))
+            ->post(route('company.site.schedule', ['company' => $this->companyId, 'site' => $site]), ['start_hour' => 2])
+            ->assertSessionHasErrors('start_hour');
+        $this->assertSame(1, $site->schedules()->count());
+    }
+
+    public function test_work_calendar_defers_inputs_and_finishes_across_two_workdays(): void
+    {
+        $this->prepareAssignableLabour();
+        DB::table('labour_actives')->where('company_worker_id', $this->workerId)->delete();
+        $this->travelTo(Carbon::parse('2026-11-11 20:00', 'Europe/Berlin'));
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        DB::table('labours')->where('id', $this->labourId)->update(['duration' => 36000]);
+        DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'active']);
+        try {
+            $before = Inventory::where('item_id', $this->itemId)->where('owner_id', $this->companySiteId)->sum('stack');
+            $this->actingAs(User::findOrFail($this->userId))->post('/company/worker/'.$this->workerId, [
+                'labour' => $this->labourId, 'quantity' => 0, 'quantity_count' => 1, 'instances' => 1, 'prodas' => -2, 'assignlabour' => 1,
+            ])->assertRedirect();
+            $task = LabourActive::where('company_worker_id', $this->workerId)->whereNull('ended_at')->firstOrFail();
+            $this->assertTrue($task->uses_work_calendar);
+            $this->assertNull($task->currentRun);
+            $this->assertEquals($before, Inventory::where('item_id', $this->itemId)->where('owner_id', $this->companySiteId)->sum('stack'));
+            $this->travelTo(Carbon::parse('2026-11-13 10:00', 'Europe/Berlin'));
+            app(LabourProcessor::class)->processDue();
+            $task->refresh();
+            $this->assertNotNull($task->ended_at);
+            $run = $task->runs()->firstOrFail();
+            $this->assertSame(now()->timestamp, $run->completed_at->timestamp);
+            $this->assertSame(36000, $run->worked_seconds);
+            $this->assertSame(1, $task->runs()->count());
+        } finally {
+            DB::table('economy_calendar_state')->where('id', 1)->update(['status' => 'inactive']);
+            $this->travelBack();
+        }
+    }
+
+    public function test_private_site_history_and_pending_schedule_changes(): void
+    {
+        $site = CompanySite::findOrFail($this->companySiteId);
+        $this->actingAs(User::findOrFail($this->userId));
+        $url = route('company.site.schedule', ['company' => $this->companyId, 'site' => $site]);
+        $this->post($url, ['start_hour' => 24, '_company_dialog' => 'site-'.$site->id.'-schedule'])
+            ->assertSessionHasErrors('start_hour')
+            ->assertRedirect(route('company.view', $this->companyId).'#site-'.$site->id);
+        $this->post($url, ['start_hour' => 10])->assertRedirect();
+        $this->post($url, ['start_hour' => 12])->assertRedirect();
+        $this->assertSame(1, $site->schedules()->count());
+        $this->assertSame(12, $site->schedules()->first()->start_hour);
+        $history = route('company.site.history', ['company' => $this->companyId, 'site' => $site]);
+        $this->get($history)->assertOk()->assertSee('Arbeitszeit geändert')->assertSee('12:00');
+        $this->actingAs(User::findOrFail($this->otherUserId))->get($history)->assertForbidden();
+        $this->post($url, ['start_hour' => 5])->assertForbidden();
+    }
+
+    public function test_company_journal_and_ledger_show_story_time_without_non_stackable_quantities(): void
+    {
+        $storyTime = Carbon::parse('1969-12-31 23:32', 'Europe/Berlin')->timestamp;
+        $transfer = Transfer::create([
+            'sender_type' => PermissionEntityType::COMPANY_SITE->value,
+            'sender_id' => $this->companySiteId,
+            'recipient_type' => PermissionEntityType::CHARACTER->value,
+            'recipient_id' => $this->characterId,
+            'acted_by_character_id' => $this->characterId,
+            'story_at' => $storyTime,
+        ]);
+        try {
+            $transfer->forceFill(['created_at' => now()->subDay()])->save();
+            $transfer->items()->createMany([
+                ['item_id' => $this->toolItemId, 'stack' => 0],
+                ['item_id' => $this->itemId, 'stack' => 2],
+            ]);
+            $this->actingAs(User::findOrFail($this->userId));
+            $this->get(route('company.view', $this->companyId))->assertOk()
+                ->assertSeeInOrder(['>Angestellte</h4>', '>Inventar</h4>', '>Verlauf</h4>', 'Gesamter Verlauf', 'Warenverkehr des Betriebs'], false)
+                ->assertSeeInOrder(['Spielzeit:', '31.12.1969', '23:32', 'Übergabe'])
+                ->assertSee($this->prefix.'_tool')
+                ->assertDontSee($this->prefix.'_tool (0)')
+                ->assertSee($this->prefix.'_item (2)')
+                ->assertDontSee('Erfasst:');
+            $this->get(route('company.site.history', [$this->companyId, $this->companySiteId]))->assertOk()
+                ->assertSeeInOrder(['Spielzeit:', '31.12.1969', '23:32', 'Übergabe'])
+                ->assertSee($this->prefix.'_tool')
+                ->assertDontSee($this->prefix.'_tool (0)')
+                ->assertDontSee('Erfasst:');
+        } finally {
+            $transfer->items()->delete();
+            $transfer->delete();
+        }
+    }
+
+    public function test_employment_mutations_reject_get_requests(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId));
+        $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4')->assertStatus(405);
+        $this->get('/company/fire/'.$this->workerId)->assertStatus(405);
+        $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay')->assertStatus(405);
+        $this->assertDatabaseHas('company_workers', ['id' => $this->workerId]);
+    }
+
+    public function test_outsider_cannot_see_employee_operations(): void
+    {
+        $this->actingAs(User::findOrFail($this->otherUserId));
+        $this->get('/company/view/'.$this->companyId)
+            ->assertOk()
+            ->assertSee($this->prefix.'_worker')
+            ->assertDontSee($this->prefix.'_labour')
+            ->assertDontSee('Arbeitszeit')
+            ->assertDontSee('Ausstehende Löhne')
+            ->assertDontSee('Handwerker einstellen')
+            ->assertDontSee('Lohn bezahlt bis');
+        $this->get('/company/worker/'.$this->workerId)->assertForbidden();
+    }
+
+    public function test_site_summary_shows_payroll_only_when_wages_are_due_and_a_clerk_is_employed(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-24 19:00', 'Europe/Berlin'));
+        $this->actingAs(User::findOrFail($this->userId));
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        $page = route('company.view', $this->companyId);
+        $this->get($page)->assertOk()
+            ->assertSeeInOrder(['Ort', 'Arbeitszeit', 'Feierabend', 'Ausstehende Löhne', 'Standortvertretung'])
+            ->assertSee('<time datetime="2026-11-24">24.11.2026</time>', false)
+            ->assertDontSee('Beschäftigung und Lohn')
+            ->assertDontSee('Löhne auszahlen');
+
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->subDays(31)->timestamp]);
+        $this->get($page)->assertOk()->assertDontSee('Löhne auszahlen');
+
+        CompanyWorker::factory()->create(['type' => 5, 'company_id' => $this->companyId, 'company_site_id' => $this->companySiteId]);
+        $this->get($page)->assertOk()
+            ->assertSeeInOrder(['Ausstehende Löhne', 'Löhne auszahlen', 'Standortvertretung'])
+            ->assertDontSee('Schreiber einstellen');
+
+        DB::table('company_workers')->where('id', $this->workerId)->update(['paid' => now()->timestamp]);
+        $this->get($page)->assertOk()->assertDontSee('Löhne auszahlen');
+    }
+
     private string $prefix;
 
     private int $userId;
@@ -205,6 +549,13 @@ class CompanyReadTest extends TestCase
             ->where('name', 'like', $this->prefix.'%')
             ->pluck('id');
 
+        $siteIds = DB::table('company_sites')->whereIn('company_id', $companyIds)->pluck('id');
+        $paymentIds = DB::table('company_payroll_payments')->whereIn('company_site_id', $siteIds)->pluck('id');
+        DB::table('company_payroll_allocations')->whereIn('payment_id', $paymentIds)->delete();
+        DB::table('company_payroll_payments')->whereIn('id', $paymentIds)->delete();
+        DB::table('company_site_events')->whereIn('company_id', $companyIds)->delete();
+        DB::table('company_site_schedules')->whereIn('company_site_id', $siteIds)->delete();
+
         DB::table('company_representatives')->whereIn('company_id', $companyIds)->delete();
         DB::table('company_role_events')->whereIn('company_id', $companyIds)->delete();
         DB::table('company_owners')->whereIn('company_id', $companyIds)->delete();
@@ -340,7 +691,7 @@ class CompanyReadTest extends TestCase
         $this->post('/company/'.$this->companyId.'/sites', [
             'name' => 'Sägewerk',
             'location_id' => $secondLocationId,
-        ])->assertRedirect('/company/view/'.$this->companyId);
+        ])->assertRedirectContains('/company/view/'.$this->companyId);
         $secondSiteId = (int) DB::table('company_sites')
             ->where('company_id', $this->companyId)
             ->where('location_id', $secondLocationId)
@@ -349,6 +700,8 @@ class CompanyReadTest extends TestCase
         $this->get('/company/view/'.$this->companyId)
             ->assertOk()
             ->assertSee('aria-label="Standorte"', false)
+            ->assertSee('href="#site-'.$this->companySiteId.'"', false)
+            ->assertSee('href="#site-'.$secondSiteId.'"', false)
             ->assertSee('id="site-'.$this->companySiteId.'"', false)
             ->assertSee('id="site-'.$secondSiteId.'"', false)
             ->assertSee('id="site-'.$this->companySiteId.'-representatives-heading">Standortvertretung', false)
@@ -357,13 +710,8 @@ class CompanyReadTest extends TestCase
             ->assertSee('name="company_site_id" value="'.$secondSiteId.'"', false)
             ->assertDontSee('<select name="company_site_id">', false);
 
-        $this->assertStringContainsString(
-            '.company-site-panel:first-child:not(:target)',
-            file_get_contents(public_path('css/company_view.css')),
-        );
-
         $this->patch('/company/'.$this->companyId.'/sites/'.$secondSiteId.'/headquarters')
-            ->assertRedirect('/company/view/'.$this->companyId);
+            ->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseHas('companies', [
             'id' => $this->companyId,
             'headquarters_site_id' => $secondSiteId,
@@ -376,6 +724,61 @@ class CompanyReadTest extends TestCase
 
         $this->delete('/company/'.$this->companyId.'/sites/'.$this->companySiteId)
             ->assertSessionHasErrors('site');
+    }
+
+    public static function relocationCases(): array
+    {
+        return ['inventory' => [true, false], 'employees' => [false, true], 'empty' => [false, false]];
+    }
+
+    #[DataProvider('relocationCases')]
+    public function test_site_relocation_is_disabled_when_occupied_but_renaming_remains_possible(bool $inventory, bool $employees): void
+    {
+        if (! $inventory) {
+            DB::table('inventories')->where('owner_type', PermissionEntityType::COMPANY_SITE->value)->where('owner_id', $this->companySiteId)->delete();
+        }
+        if (! $employees) {
+            DB::table('labour_actives')->where('company_worker_id', $this->workerId)->delete();
+            DB::table('company_workers')->where('id', $this->workerId)->delete();
+        }
+        $this->actingAs(User::findOrFail($this->userId));
+        $html = $this->get(route('company.view', $this->companyId))->assertOk()->getContent();
+        $document = new \DOMDocument;
+        @$document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+        $selector = $xpath->query('//*[@id="company-edit-site-'.$this->companySiteId.'"]//select[@name="location_id"]')->item(0);
+        $this->assertNotNull($selector);
+        $this->assertSame($inventory || $employees, $selector->hasAttribute('disabled'));
+        if ($inventory || $employees) {
+            $this->assertSame((string) $this->locationId, $xpath->query('//*[@id="company-edit-site-'.$this->companySiteId.'"]//input[@type="hidden" and @name="location_id"]')->item(0)->getAttribute('value'));
+        }
+
+        $this->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), [
+            'name' => 'Umbenannter Standort', 'location_id' => $this->locationId,
+        ])->assertSessionHasNoErrors()->assertRedirectContains('#site-'.$this->companySiteId);
+        $this->assertDatabaseHas('company_sites', ['id' => $this->companySiteId, 'name' => 'Umbenannter Standort']);
+
+        $location = \App\Models\Territory\Location::factory()->create(['name' => $this->prefix.'_relocation']);
+        $response = $this->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), [
+            'name' => 'Umbenannter Standort', 'location_id' => $location->id,
+        ]);
+        if ($inventory || $employees) {
+            $response->assertSessionHasErrors('location_id');
+        } else {
+            $response->assertSessionHasNoErrors();
+        }
+        $this->assertDatabaseHas('company_sites', ['id' => $this->companySiteId, 'location_id' => $inventory || $employees ? $this->locationId : $location->id]);
+    }
+
+    public function test_site_validation_returns_to_the_matching_tab(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId))
+            ->post(route('company.site.store', $this->companyId), ['name' => '', 'location_id' => $this->locationId])
+            ->assertSessionHasErrors('name')
+            ->assertRedirect(route('company.view', $this->companyId).'#company-add-site');
+        $this->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), ['name' => '', 'location_id' => $this->locationId])
+            ->assertSessionHasErrors('name')
+            ->assertRedirect(route('company.view', $this->companyId).'#site-'.$this->companySiteId);
     }
 
     public function test_owners_are_equal_and_can_only_relinquish_their_own_membership(): void
@@ -427,7 +830,7 @@ class CompanyReadTest extends TestCase
             ->post('/company/'.$this->companyId.'/representatives', [
                 'character_id' => $managerCharacterId,
                 'role' => 'manager',
-            ])->assertRedirect('/company/view/'.$this->companyId);
+            ])->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->actingAs(User::findOrFail($this->otherUserId))
             ->post('/company/'.$this->companyId.'/representatives', [
@@ -439,13 +842,18 @@ class CompanyReadTest extends TestCase
             'character_id' => $foremanCharacterId,
             'role' => 'foreman',
             'company_site_id' => $this->companySiteId,
-        ])->assertRedirect('/company/view/'.$this->companyId);
+        ])->assertRedirect(route('company.view', $this->companyId).'#site-'.$this->companySiteId);
         $this->assertDatabaseHas('company_representatives', [
             'company_id' => $this->companyId,
             'company_site_id' => $this->companySiteId,
             'character_id' => $foremanCharacterId,
             'role' => 'foreman',
         ]);
+
+        $representativeId = DB::table('company_representatives')->where('character_id', $foremanCharacterId)->value('id');
+        $this->delete(route('company.representative.destroy', [$this->companyId, $representativeId]))
+            ->assertRedirect(route('company.view', $this->companyId).'#site-'.$this->companySiteId);
+        $this->assertDatabaseMissing('company_representatives', ['id' => $representativeId]);
     }
 
     public function test_foreman_manages_only_their_site_operations(): void
@@ -456,13 +864,16 @@ class CompanyReadTest extends TestCase
                 'character_id' => $foremanCharacterId,
                 'role' => 'foreman',
                 'company_site_id' => $this->companySiteId,
-            ])->assertRedirect('/company/view/'.$this->companyId);
+            ])->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->actingAs(User::findOrFail($this->otherUserId));
         $this->get('/company/view/'.$this->companyId)
             ->assertOk()
             ->assertSee('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/3', false)
             ->assertSee('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/inventory', false)
+            ->assertSee('Vorarbeiter')
+            ->assertDontSee('Standortvertretung ernennen')
+            ->assertDontSee('Bevollmächtigung beenden')
             ->assertDontSee('/company/edit/'.$this->companyId, false);
         $this->post('/company/'.$this->companyId.'/sites', [
             'name' => 'Unzulässig',
@@ -478,7 +889,7 @@ class CompanyReadTest extends TestCase
                 'character_id' => $clerkCharacterId,
                 'role' => 'clerk',
                 'company_site_id' => $this->companySiteId,
-            ])->assertRedirect('/company/view/'.$this->companyId);
+            ])->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->actingAs(User::findOrFail($this->otherUserId))
             ->get('/company/view/'.$this->companyId)
@@ -533,7 +944,7 @@ class CompanyReadTest extends TestCase
                 'character_id' => $managerCharacterId,
                 'role' => 'manager',
             ])
-            ->assertRedirect('/company/view/'.$this->companyId);
+            ->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->assertDatabaseHas('company_representatives', [
             'company_id' => $this->companyId,
@@ -544,7 +955,7 @@ class CompanyReadTest extends TestCase
         $this->actingAs(User::findOrFail($this->otherUserId))
             ->get('/company/view/'.$this->companyId)
             ->assertOk()
-            ->assertSee('Neuen Beschäftigten einstellen');
+            ->assertSee('Handwerker einstellen');
     }
 
     public function test_manager_can_save_multiple_company_inventory_changes_at_once(): void
@@ -588,7 +999,7 @@ class CompanyReadTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect('/company/view/'.$this->companyId);
+            ->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->assertDatabaseHas('inventories', [
             'item_id' => $this->itemId,
@@ -643,7 +1054,7 @@ class CompanyReadTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect('/company/view/'.$this->companyId)
+            ->assertRedirectContains('/company/view/'.$this->companyId)
             ->assertSessionDoesntHaveErrors();
 
         $normalizedPrice = Currency::toTen(0, Currency::TUK_PER_TIL, Currency::TEN_PER_TUK + 1);
@@ -699,7 +1110,7 @@ class CompanyReadTest extends TestCase
                     'members' => $inventoryIds->all(),
                 ],
             ],
-        ])->assertRedirect('/company/view/'.$this->companyId);
+        ])->assertRedirectContains('/company/view/'.$this->companyId);
 
         $this->assertSame(2, DB::table('inventories')
             ->whereIn('id', $inventoryIds)
@@ -741,7 +1152,7 @@ class CompanyReadTest extends TestCase
         $detail->assertSee($this->prefix.'_description');
         $detail->assertSee($this->prefix.'_character');
         $detail->assertSee($this->prefix.'_worker');
-        $detail->assertSee($this->prefix.'_labour');
+        $detail->assertDontSee($this->prefix.'_labour');
         $detail->assertSee('images/company-worker/3.png', false);
         $detail->assertDontSee('images/item/1.png', false);
 
@@ -754,6 +1165,7 @@ class CompanyReadTest extends TestCase
 
     public function test_company_worker_page_renders_read_only_labour_information(): void
     {
+        $this->actingAs(User::findOrFail($this->userId));
         $response = $this->get('/company/worker/'.$this->workerId);
 
         $response->assertOk();
@@ -787,8 +1199,7 @@ class CompanyReadTest extends TestCase
     public function test_company_worker_management_links_are_visible_only_to_owner(): void
     {
         $guest = $this->get('/company/worker/'.$this->workerId);
-        $guest->assertOk();
-        $guest->assertDontSee('/company/fire/'.$this->workerId, false);
+        $guest->assertForbidden();
 
         $this->actingAs(User::findOrFail($this->userId));
         $owner = $this->get('/company/worker/'.$this->workerId);
@@ -801,9 +1212,9 @@ class CompanyReadTest extends TestCase
     {
         $this->actingAs(User::findOrFail($this->userId));
 
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4');
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseHas('company_workers', [
             'company_id' => $this->companyId,
             'type' => 4,
@@ -818,10 +1229,30 @@ class CompanyReadTest extends TestCase
     {
         $this->actingAs(User::findOrFail($this->otherUserId));
 
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/4');
 
         $response->assertForbidden();
         $this->assertSame(1, DB::table('company_workers')->where('company_id', $this->companyId)->count());
+    }
+
+    public function test_dismissing_a_fresh_hire_does_not_debit_the_site(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId));
+        $balance = 5 * Currency::TEN_PER_TUK;
+        $inventoryId = DB::table('inventories')->insertGetId([
+            'item_id' => 1,
+            'owner_type' => PermissionEntityType::COMPANY_SITE->value,
+            'owner_id' => $this->companySiteId,
+            'stack' => $balance,
+            'wear' => -1,
+            'timelastvalue' => $this->timestamp,
+            'data' => '',
+        ]);
+        $this->post(route('company.hire', [$this->companyId, $this->companySiteId, 4]))->assertRedirect();
+        $worker = CompanyWorker::query()->where('company_site_id', $this->companySiteId)->where('type', 4)->sole();
+        $this->post(route('company.fire', $worker))->assertRedirect();
+        $this->assertDatabaseMissing('company_workers', ['id' => $worker->id]);
+        $this->assertDatabaseHas('inventories', ['id' => $inventoryId, 'stack' => $balance]);
     }
 
     public function test_company_can_only_have_one_clerk(): void
@@ -837,9 +1268,9 @@ class CompanyReadTest extends TestCase
             'paid' => $this->timestamp,
         ]);
 
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/5');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/hire/5');
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertSame(1, DB::table('company_workers')->where('company_id', $this->companyId)->where('type', 5)->count());
 
         $detail = $this->followingRedirects()->get('/company/view/'.$this->companyId);
@@ -866,9 +1297,9 @@ class CompanyReadTest extends TestCase
             'data' => '',
         ]);
 
-        $response = $this->get('/company/fire/'.$this->workerId);
+        $response = $this->post('/company/fire/'.$this->workerId);
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseMissing('company_workers', ['id' => $this->workerId]);
         $this->assertDatabaseMissing('inventories', [
             'item_id' => 1,
@@ -889,7 +1320,7 @@ class CompanyReadTest extends TestCase
     {
         $this->actingAs(User::findOrFail($this->otherUserId));
 
-        $response = $this->get('/company/fire/'.$this->workerId);
+        $response = $this->post('/company/fire/'.$this->workerId);
 
         $response->assertForbidden();
         $this->assertDatabaseHas('company_workers', ['id' => $this->workerId]);
@@ -900,7 +1331,7 @@ class CompanyReadTest extends TestCase
     {
         $this->actingAs(User::findOrFail($this->userId));
 
-        $response = $this->get('/company/fire/'.$this->workerId);
+        $response = $this->post('/company/fire/'.$this->workerId);
 
         $response->assertRedirect('/company/worker/'.$this->workerId);
         $this->assertDatabaseHas('company_workers', ['id' => $this->workerId]);
@@ -941,9 +1372,9 @@ class CompanyReadTest extends TestCase
             'data' => '',
         ]);
 
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseMissing('inventories', [
             'item_id' => 1,
             'wear' => -1,
@@ -994,9 +1425,9 @@ class CompanyReadTest extends TestCase
             'data' => '',
         ]);
 
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
         $this->assertDatabaseHas('inventories', [
             'item_id' => 1,
             'stack' => Currency::TEN_PER_TUK,
@@ -1023,13 +1454,13 @@ class CompanyReadTest extends TestCase
     {
         $this->actingAs(User::findOrFail($this->otherUserId));
 
-        $forbidden = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
+        $forbidden = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
         $forbidden->assertForbidden();
 
         $this->actingAs(User::findOrFail($this->userId));
-        $response = $this->get('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
+        $response = $this->post('/company/'.$this->companyId.'/sites/'.$this->companySiteId.'/pay');
 
-        $response->assertRedirect('/company/view/'.$this->companyId);
+        $response->assertRedirectContains('/company/view/'.$this->companyId);
 
         $detail = $this->followingRedirects()->get('/company/view/'.$this->companyId);
         $detail->assertOk();
@@ -1266,9 +1697,9 @@ class CompanyReadTest extends TestCase
             'source_id' => $runId,
         ]);
 
-        $detail = $this->get('/company/view/'.$this->companyId);
+        $detail = $this->actingAs(User::findOrFail($this->userId))->get('/company/view/'.$this->companyId);
         $detail->assertOk();
-        $detail->assertSee('Letzte Produktion');
+        $detail->assertSee('Verlauf');
         $detail->assertSee($this->prefix.'_output');
     }
 
@@ -1285,7 +1716,7 @@ class CompanyReadTest extends TestCase
             ->where('company_worker_id', $this->workerId)
             ->update(['until' => $now - 120]);
 
-        $this->get('/company/worker/'.$this->workerId)
+        $this->actingAs(User::findOrFail($this->userId))->get('/company/worker/'.$this->workerId)
             ->assertOk()
             ->assertSee('im Streik');
 
@@ -1648,6 +2079,8 @@ class CompanyReadTest extends TestCase
             'ended_at' => null,
         ]);
         $this->assertNotNull(DB::table('labour_actives')->where('id', $activeLabourId)->value('stop_requested_at'));
+        $this->post('/company/labour/'.$activeLabourId.'/stop')->assertRedirect();
+        $this->assertSame(1, DB::table('company_site_events')->where('company_site_id', $this->companySiteId)->where('kind', 'stopping')->count());
         $detail = $this->followingRedirects()->get('/company/worker/'.$this->workerId);
         $detail->assertOk();
         $detail->assertSee('nach dem laufenden Durchgang beendet');

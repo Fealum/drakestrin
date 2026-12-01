@@ -12,6 +12,7 @@ class ProductionRun extends Model
     protected $dateFormat = 'U';
 
     protected $fillable = [
+        'required_work_seconds', 'worked_seconds', 'progress_at', 'recorded_at',
         'labour_active_id',
         'company_id',
         'company_site_id',
@@ -29,6 +30,8 @@ class ProductionRun extends Model
     ];
 
     protected $casts = [
+        'required_work_seconds' => 'integer', 'worked_seconds' => 'integer',
+        'progress_at' => 'integer', 'recorded_at' => 'integer',
         'labour_active_id' => 'integer',
         'company_id' => 'integer',
         'company_site_id' => 'integer',

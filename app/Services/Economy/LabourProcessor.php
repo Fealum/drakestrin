@@ -6,6 +6,7 @@ use App\Models\Economy\CompanyWorker;
 use App\Models\Economy\LabourActive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class LabourProcessor
 {
@@ -28,10 +29,27 @@ class LabourProcessor
         }
 
         try {
+            if (! (int) DB::selectOne("SELECT GET_LOCK('drakestrin-labour', 0) AS acquired")->acquired) {
+                $stats['busy'] = true;
+
+                return $stats;
+            }
+            if (DB::table('economy_calendar_state')->where('id', 1)->value('status') === 'activating') {
+                $stats['busy'] = true;
+
+                return $stats;
+            }
+
             return $this->processDueEvents($now, $stats);
         } finally {
+            DB::selectOne("SELECT RELEASE_LOCK('drakestrin-labour')");
             $lock->release();
         }
+    }
+
+    public function activationPass(int $cutoff): array
+    {
+        return $this->processDueEvents($cutoff, $this->emptyStats());
     }
 
     private function processDueEvents(int $now, array $stats): array
