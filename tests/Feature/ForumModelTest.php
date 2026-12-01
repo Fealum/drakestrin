@@ -784,6 +784,49 @@ class ForumModelTest extends TestCase
         $this->assertStringContainsString($this->prefix.'_child_page_text', $childPageMarkdown);
     }
 
+    public function test_sitemap_lists_each_public_page_and_excludes_topics_only_the_viewer_can_read(): void
+    {
+        $this->app->instance('env', 'production');
+        config(['app.url' => 'https://drakestrin.example']);
+        $privateThread = ForumThread::factory()->create([
+            'board_id' => $this->otherBoardId,
+            'name' => $this->prefix.'_private',
+        ]);
+        $showPermitId = DB::table('permits')->where('name', 'show')->value('id');
+        foreach ([0 => 0, $this->userId => 1] as $recipient => $value) {
+            DB::table('permissions')->insert([
+                'recipient_type' => PermissionEntityType::USER->value,
+                'recipient_id' => $recipient,
+                'subject_type' => PermissionEntityType::BOARD->value,
+                'subject_id' => $this->otherBoardId,
+                'permit_id' => $showPermitId,
+                'value' => $value,
+            ]);
+        }
+        $this->createExtraPosts(21);
+
+        $this->actingAs(User::findOrFail($this->userId));
+        $sitemap = $this->get('/sitemap.xml');
+        $sitemap->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $xml = simplexml_load_string($sitemap->streamedContent());
+        $this->assertNotFalse($xml);
+        $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $xml->getDocNamespaces()['']);
+
+        $urls = array_map('strval', $xml->xpath('//*[local-name()="loc"]'));
+        $topic = 'https://drakestrin.example/thread/view/'.$this->threadId;
+        $this->assertSame([$topic, $topic.'/2'], array_values(array_filter($urls,
+            fn (string $url) => $url === $topic || str_starts_with($url, $topic.'/'))));
+        $this->assertNotContains('https://drakestrin.example/thread/view/'.$privateThread->id, $urls);
+        $this->get('/thread/view/'.$privateThread->id)->assertOk();
+        $this->get('/robots.txt')->assertSee('Sitemap: https://drakestrin.example/sitemap.xml');
+
+        $canonical = '<link rel="canonical" href="'.$topic;
+        $this->get('/thread/view/'.$this->threadId.'/1')->assertOk()->assertSee($canonical.'"', false);
+        $this->get('/thread/view/'.$this->threadId.'/last')->assertOk()->assertSee($canonical.'/2"', false);
+        $this->get('/thread/view/'.$this->threadId.'/3')->assertNotFound();
+        $this->get('/board/filter/title:'.$this->prefix)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+    }
+
     public function test_forum_read_routes_render_board_filter_board_detail_and_thread(): void
     {
         $this->actingAs(User::findOrFail($this->userId));

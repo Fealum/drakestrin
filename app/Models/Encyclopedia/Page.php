@@ -49,6 +49,11 @@ class Page extends Model
         return $this->hasMany(Page::class, 'page_id')->orderBy('sort')->orderBy('name');
     }
 
+    public function hasArticleText(): bool
+    {
+        return preg_match('/[\p{L}\p{N}]/u', (string) $this->text) === 1;
+    }
+
     public function textFormatted(): Attribute
     {
         return Attribute::make(

@@ -1,6 +1,8 @@
 @inject('forumFormatter', 'App\Services\Board\ForumFormatter')
 
-<x-main-layout :title="$thread->name" css="thread">
+<x-main-layout :title="$thread->name" css="thread"
+    :description="\App\Support\Seo::descriptionFromHtml($forumFormatter->render($posts->first()?->messageText(), false), $thread->name.' im Forum von Drachenstein.')"
+    :canonical="\App\Support\Seo::threadUrl($thread->id, $posts->currentPage())">
     <x-validation-errors />
 
     <div>

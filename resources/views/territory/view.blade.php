@@ -2,7 +2,9 @@
     $title = $territory->type === '1' ? 'Atlas' : $territory->displayName();
 @endphp
 
-<x-main-layout :title="$title" css="territory_view">
+<x-main-layout :title="$title" css="territory_view"
+    :description="$territory->id === \App\Models\Territory\Territory::EMPIRE_ID ? \App\Support\Seo::LANDING_PAGES['territory'][1] : 'Erkunde '.$title.' mit ihren Orten und Gebieten im Atlas des Kaiserreichs Drachenstein.'"
+    :canonical="$territory->id === \App\Models\Territory\Territory::EMPIRE_ID ? \App\Support\Seo::url('territory') : \App\Support\Seo::url('territory.view', $territory)">
     @if ($hasMapData)
     <x-slot:js>
         <script src="{{ asset('js/d3.v4.min.js') }}"></script>

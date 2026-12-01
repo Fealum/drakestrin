@@ -11,6 +11,7 @@ use App\Models\User\Character;
 use App\Services\Board\ThreadReadService;
 use App\Services\PermissionService;
 use App\Support\PermissionEntityType;
+use App\Support\Seo;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -41,10 +42,15 @@ class BoardController extends Controller
         $this->authorize('view', $board);
         $this->setLocation($board);
 
-        return $this->filter('board:'.$board->id, $page);
+        return $this->renderForum('board:'.$board->id, $page, $board);
     }
 
     public function filter(?string $filter = null, int|string $page = 1): View
+    {
+        return $this->renderForum($filter, $page);
+    }
+
+    private function renderForum(?string $filter, int|string $page, ?Board $board = null): View
     {
         if (is_numeric($filter) && (int) $filter > 0) {
             $page = (int) $filter;
@@ -67,6 +73,7 @@ class BoardController extends Controller
             (int) $page,
             route('board.filter', ['filter' => $filter ?: null])
         );
+        abort_if($threads->currentPage() > $threads->lastPage(), 404);
 
         $boards = Board::with('children.children')
             ->where('parent_id', 0)
@@ -79,8 +86,15 @@ class BoardController extends Controller
                 $thread->id => $unreadThreadIds->contains($thread->id) ? $this->reads->firstUnreadPost($thread, auth()->user())?->id : null,
             ])
             : collect();
+        $currentPage = $threads->currentPage();
+        $canonical = $board
+            ? Seo::url('board.view', ['board' => $board, 'page' => $currentPage > 1 ? $currentPage : null])
+            : ($filter ? null : ($currentPage > 1 ? Seo::url('board.filter', ['filter' => $currentPage]) : Seo::url('board')));
 
         return view('board.filter', [
+            'boardTitle' => $board?->name ?? 'Forum',
+            'boardDescription' => $board ? 'Themen und Beiträge aus '.$board->name.' im Forum von Drachenstein.' : Seo::LANDING_PAGES['board'][1],
+            'boardCanonical' => $canonical,
             'boards' => $boards,
             'canCreateThread' => auth()->check() && auth()->user()->can('create', ForumThread::class),
             'filter' => $filter,

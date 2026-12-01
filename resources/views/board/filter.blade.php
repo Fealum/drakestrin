@@ -1,4 +1,4 @@
-<x-main-layout title="Forum" css="board">
+<x-main-layout :title="$boardTitle" css="board" :description="$boardDescription" :canonical="$boardCanonical">
     <x-slot:js>
         <script>
             window.boardPersonFilter = function ({ endpoint, initialItems, initialIds }) {
@@ -147,9 +147,9 @@
 
         @if ($threads->isNotEmpty())
         <p>{{ number_format($threads->total(), 0, ',', '.') }} {{ $threads->total() === 1 ? 'Ergebnis' : 'Ergebnisse' }}</p>
-        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter])])
+        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
         @include('board._thread-list', ['threads' => $threads, 'unreadThreadIds' => $unreadThreadIds, 'firstUnreadPosts' => $firstUnreadPosts])
-        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter])])
+        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
         @else
         <p>Keine Themen gefunden!</p>
         @endif

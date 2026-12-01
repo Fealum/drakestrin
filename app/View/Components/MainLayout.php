@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Support\Seo;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -15,6 +16,9 @@ class MainLayout extends Component
     public $css;
     public $moreCss;
     public $noBreadcrumbs;
+    public string $seoTitle;
+    public ?string $description;
+    public ?string $canonical;
 
     /**
      * Create a new component instance.
@@ -26,6 +30,9 @@ class MainLayout extends Component
         $css = null,
         $moreCss = null,
         $noBreadcrumbs = false,
+        ?string $seoTitle = null,
+        ?string $description = null,
+        ?string $canonical = null,
     ) {
         $this->title = $title ?? 'Startseite';
         $this->altTitle = $altTitle ?? $this->title;
@@ -34,6 +41,11 @@ class MainLayout extends Component
         $this->css = $css ?? '_';
         $this->moreCss = $moreCss ?? '';
         $this->noBreadcrumbs = $noBreadcrumbs ?? false;
+        $route = request()->route()?->getName();
+        $landing = Seo::LANDING_PAGES[$route] ?? null;
+        $this->seoTitle = $seoTitle ?? $landing[0] ?? $this->title.' | '.config('app.name');
+        $this->description = $description ?? $landing[1] ?? null;
+        $this->canonical = $canonical ?? ($landing ? Seo::url($route) : null);
     }
 
     /**

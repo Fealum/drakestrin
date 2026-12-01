@@ -13,6 +13,13 @@ class Thread extends Model
 {
     use HasFactory;
 
+    public const POSTS_PER_PAGE = 20;
+
+    public static function lastPage(int $postCount): int
+    {
+        return max(1, (int) ceil($postCount / self::POSTS_PER_PAGE));
+    }
+
     protected $fillable = [
         'board_id',
         'first_post_at',

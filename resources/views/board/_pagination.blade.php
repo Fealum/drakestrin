@@ -1,4 +1,4 @@
-@props(['paginator', 'baseUrl', 'borders' => 3])
+@props(['paginator', 'baseUrl', 'borders' => 3, 'firstPageUrl' => null])
 
 @if ($paginator->lastPage() > 1)
 <nav class="pagination" aria-label="Seiten">
@@ -8,7 +8,7 @@
             $isNearCurrentPage = $page > $paginator->currentPage() - $borders && $page < $paginator->currentPage() + $borders;
             $shouldRenderEllipsis = ($page > $borders && $page === $paginator->currentPage() - $borders)
                 || ($page === $paginator->currentPage() + $borders && $page < $paginator->lastPage() - $borders);
-            $url = $page === 1 ? $baseUrl : $baseUrl.'/'.$page;
+            $url = $page === 1 ? ($firstPageUrl ?? $baseUrl) : $baseUrl.'/'.$page;
         @endphp
 
         @if ($isBorderPage || $isNearCurrentPage)

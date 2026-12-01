@@ -24,7 +24,6 @@ use Illuminate\View\View;
 
 class ThreadController extends Controller
 {
-    private const PAGE_ENTRIES = 20;
 
     public function __construct(
         PermissionService $permissionService,
@@ -119,14 +118,14 @@ class ThreadController extends Controller
 
         $this->setLocation($thread);
 
-        if ($page === 'last') {
-            $page = (int) ceil(max($thread->post_count, 1) / self::PAGE_ENTRIES);
-        }
+        $lastPage = ForumThread::lastPage($thread->posts->count());
+        $page = $page === 'last' ? $lastPage : $page;
+        abort_unless(ctype_digit((string) $page) && $page >= 1 && $page <= $lastPage, 404);
 
         $posts = new LengthAwarePaginator(
-            $thread->posts->forPage((int) $page, self::PAGE_ENTRIES)->values(),
+            $thread->posts->forPage((int) $page, ForumThread::POSTS_PER_PAGE)->values(),
             $thread->posts->count(),
-            self::PAGE_ENTRIES,
+            ForumThread::POSTS_PER_PAGE,
             max((int) $page, 1),
             ['path' => route('thread.view', ['thread' => $thread->id])]
         );

@@ -10,6 +10,7 @@ use App\Http\Middleware\PreventRequestsDuringMaintenance;
 use App\Http\Middleware\ProcessDueLabour;
 use App\Http\Middleware\ProcessThreadNotifications;
 use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\SearchIndexing;
 use App\Http\Middleware\TrackOnline;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
@@ -42,6 +43,7 @@ class Kernel extends HttpKernel
      * @var array<int, class-string|string>
      */
     protected $middleware = [
+        SearchIndexing::class,
         // \App\Http\Middleware\TrustHosts::class,
         TrustProxies::class,
         HandleCors::class,

@@ -138,6 +138,8 @@ The deployment creates a release, installs production Composer dependencies, lin
 
 The web server's document root must point to `~/html/drakestrin/current/public`. On the first deployment, configure `~/html/drakestrin/shared/.env` with the production application, database, and SMTP settings. In particular, use `APP_ENV=production`, `APP_DEBUG=false`, the public `APP_URL`, and the real production mail server rather than Mailpit.
 
+The public `APP_URL` supplies the host for canonical URLs and `/sitemap.xml`. For a preview that runs with `APP_ENV=production`, set `SEO_INDEXABLE=false` before caching the configuration.
+
 Useful commands:
 
 ```bash

@@ -5,7 +5,13 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="csrf-token" content="{{ csrf_token() }}" />
 
-	<title>{{ $title }} | {{ config('app.name') }}</title>
+	<title>{{ $seoTitle }}</title>
+	@if ($description)
+	<meta name="description" content="{{ $description }}" />
+	@endif
+	@if ($canonical)
+	<link rel="canonical" href="{{ $canonical }}" />
+	@endif
 
 	<script>
 		document.documentElement.classList.remove('no-js');
@@ -25,9 +31,6 @@
 	<link rel="stylesheet" type="text/css" href="{{ asset('css/'.$css.'.css') }}" />
 	<link rel="stylesheet" href="{{ asset('css/_controls.css') }}" />
     {{ $moreCss }}
-
-	<meta name="description" content="Das Kaiserreich Drachenstein ist eine sogenannte Micronation, ein Browser-basiertes Rollenspiel, in dem ein virtueller mittelalterlicher Fantasy-Staat simuliert wird. " />
-	<meta name="keywords" content="Drachenstein, Kaiserreich, Mikronation, Virtuelle Nation, Forenrollenspiel, Forumrollenspiel, Rollenspiel, Browserspiel, Browser-Rollenspiel, Mittelalter, Fantasy, Drache, kostenlos, Kaiser, Hobbit, Vampir, Elb, Elf" />
 
 	<link rel="icon" href="{{ asset('css/img/favicon.ico') }}" type="image/x-icon" />
 	<link rel="shortcut icon" href="{{ asset('css/img/favicon.ico') }}" type="image/x-icon" />
