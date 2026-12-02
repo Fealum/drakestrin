@@ -56,17 +56,17 @@ class CompanySiteController extends Controller
 
         if ($site->location_id !== null
             && $newLocationId !== (int) $site->location_id
-            && ($site->inventory()->exists() || $site->workers()->exists())) {
+            && ($site->inventory()->exists() || $site->workers()->exists() || $site->hasOpenFreight())) {
             return redirect()->route('company.view', $company)->withFragment('site-'.$site->id)
-                ->withInput()->withErrors(['location_id' => 'Ein Standort mit Inventar oder Beschäftigten kann nicht verlegt werden.']);
+                ->withInput()->withErrors(['location_id' => 'Ein Standort mit Inventar, Beschäftigten oder laufenden Frachtfahrten kann nicht verlegt werden.']);
         }
 
         DB::transaction(function () use ($site, $data, $newLocationId) {
             $site->company()->lockForUpdate()->firstOrFail();
             $site->refresh();
             if ($site->location_id !== null && $newLocationId !== (int) $site->location_id
-                && ($site->inventory()->exists() || $site->workers()->exists())) {
-                throw ValidationException::withMessages(['location_id' => 'Ein Standort mit Inventar oder Beschäftigten kann nicht verlegt werden.'])
+                && ($site->inventory()->exists() || $site->workers()->exists() || $site->hasOpenFreight())) {
+                throw ValidationException::withMessages(['location_id' => 'Ein Standort mit Inventar, Beschäftigten oder laufenden Frachtfahrten kann nicht verlegt werden.'])
                     ->redirectTo(route('company.view', $site->company_id).'#site-'.$site->id);
             }
             $resolving = $site->location_id === null;
@@ -118,6 +118,11 @@ class CompanySiteController extends Controller
         }
 
         DB::transaction(function () use ($request, $company, $site) {
+            $company = $site->company()->lockForUpdate()->firstOrFail();
+            if ($company->sites()->count() <= 1 || (int) $company->headquarters_site_id === $site->id
+                || $site->inventory()->exists() || $site->workers()->exists() || $site->hasOpenFreight()) {
+                throw ValidationException::withMessages(['site' => 'Dieser Standort kann zurzeit nicht gelöscht werden.']);
+            }
             $site->representatives()->get()->each(function ($representative) use ($request, $company, $site) {
                 DB::table('company_role_events')->insert([
                     'company_id' => $company->id,

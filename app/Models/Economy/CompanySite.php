@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class CompanySite extends Model
 {
+    public function hasOpenFreight(): bool
+    {
+        return FreightTrip::query()->open()->involving($this->id)->exists();
+    }
+
     public function schedules(): HasMany
     {
         return $this->hasMany(CompanySiteSchedule::class)->orderBy('effective_date');

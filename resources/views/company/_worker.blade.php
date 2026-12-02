@@ -11,7 +11,7 @@
     @else
     </span>
     @endif
-    @if ($canManageWorkers && $worker->activeLabours->isEmpty())
+    @if ($canManageWorkers && ! $worker->freight_away && $worker->activeLabours->isEmpty())
     <x-icon-dialog id="worker-{{ $worker->id }}-dismiss" icon="delete" label="Entlassen" :danger="true">
         <form action="{{ route('company.fire', $worker) }}" method="post">
             @csrf
@@ -33,7 +33,9 @@
         · @if ($salaryStatus === 'überfällig' || $worker->isOnStrikeAt())<strong class="company-worker-alert">{{ $salaryStatus }}</strong>@else{{ $salaryStatus }}@endif
         @endif
     </small>
-    @if ($worker->activeLabours->isNotEmpty())
+    @if ($worker->freight_away)
+        <p>Auf Frachtfahrt</p>
+    @elseif ($worker->activeLabours->isNotEmpty())
         @foreach ($worker->activeLabours as $activeLabour)
         @include('company._task-status', ['task' => $activeLabour, 'compactRecipe' => true])
         @endforeach

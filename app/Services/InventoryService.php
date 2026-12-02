@@ -184,6 +184,7 @@ class InventoryService
         int $toWear,
         int|string|null $requestedStack = null,
         ?InventoryMutationContext $context = null,
+        bool $separateStack = false,
     ): array {
         $inventory->loadMissing('item');
         $item = $inventory->item;
@@ -213,7 +214,7 @@ class InventoryService
             $stack = $inventory->stack;
         }
 
-        $target = $this->inventory($item->id, $toOwnerType, $toOwnerId, $toWear);
+        $target = $separateStack ? null : $this->inventory($item->id, $toOwnerType, $toOwnerId, $toWear);
         $before = $this->mutations->snapshot($inventory);
 
         if ($stack === (int) $inventory->stack && ! $target) {
@@ -244,8 +245,8 @@ class InventoryService
                     'wear' => $toWear,
                     'owner_type' => $toOwnerType->value,
                     'owner_id' => $toOwnerId,
-                    'timelastvalue' => 0,
-                    'data' => '',
+                    'timelastvalue' => $separateStack ? $inventory->timelastvalue : 0,
+                    'data' => $separateStack ? $inventory->data : '',
                 ]);
                 $this->mutations->record($target, null, $this->mutations->snapshot($target), $context);
             }

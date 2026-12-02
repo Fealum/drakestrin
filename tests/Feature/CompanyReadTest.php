@@ -5,14 +5,17 @@ namespace Tests\Feature;
 use App\Data\Economy\InventoryMutationContext;
 use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
+use App\Models\Economy\FreightTrip;
 use App\Models\Economy\Inventory;
 use App\Models\Economy\LabourActive;
 use App\Models\Economy\Transfer;
 use App\Models\User;
 use App\Services\Economy\LabourProcessor;
+use App\Services\Economy\FreightService;
 use App\Services\Economy\SiteEventRecorder;
 use App\Services\InventoryService;
 use App\Support\Currency;
+use App\Support\FreightTripStatus;
 use App\Support\InventoryMutationClock;
 use App\Support\InventoryMutationKind;
 use App\Support\PermissionEntityType;
@@ -25,6 +28,130 @@ use Tests\TestCase;
 
 class CompanyReadTest extends TestCase
 {
+    public function test_freight_preserves_unique_cargo_and_catches_up_both_legs_once(): void
+    {
+        [$destination, $carrier, $stack] = $this->freightFixture();
+        $toolData = [
+            'item_id' => $this->toolItemId, 'stack' => 0, 'wear' => 500,
+            'owner_type' => PermissionEntityType::COMPANY_SITE->value, 'owner_id' => $this->companySiteId,
+            'timelastvalue' => $this->timestamp, 'data' => 'engraved',
+        ];
+        $tool = DB::table('inventories')->insertGetId($toolData);
+        $matchingTool = DB::table('inventories')->insertGetId($toolData);
+        $otherTool = DB::table('inventories')->insertGetId(array_replace($toolData, ['data' => 'different engraving']));
+        $this->actingAs(User::findOrFail($this->userId));
+        $this->freezeSecond();
+        $at = now()->timestamp;
+        $this->get(route('company.view', $this->companyId))->assertOk()->assertSee('Fuhrleute')->assertSee('Frachtfahrt beginnen');
+        $dispatch = route('company.freight.dispatch', [$this->companyId, $this->companySiteId]);
+        $this->get(route('company.worker', $carrier))->assertOk()
+            ->assertSee('Frachtfahrt beginnen')
+            ->assertSee('action="'.$dispatch.'"', false)
+            ->assertSee('type="hidden" name="worker_id" value="'.$carrier.'"', false)
+            ->assertSee('name="cargo_quantity['.$tool.']"', false)
+            ->assertDontSee('name="cargo['.$matchingTool.']"', false)
+            ->assertSee('name="cargo['.$otherTool.']"', false)
+            ->assertDontSee('Arbeit zuweisen');
+        $this->post(route('company.assign_labour', $carrier), [
+            'labour' => $this->labourId, 'quantity' => 0, 'quantity_count' => 1,
+            'instances' => 1, 'prodas' => -2, 'assignlabour' => 1,
+        ])->assertForbidden();
+        $this->post($dispatch, [
+            'destination_id' => $destination, 'worker_id' => $carrier, 'cargo' => [$stack => 1, $tool => 1],
+            'cargo_quantity' => [$stack => '2', $tool => '2'],
+        ])->assertSessionHasNoErrors()->assertRedirectContains('#site-'.$this->companySiteId);
+
+        $trip = FreightTrip::query()->where('worker_id', $carrier)->sole();
+        $this->assertDatabaseHas('inventories', ['id' => $stack, 'stack' => 1, 'owner_id' => $this->companySiteId]);
+        $this->assertDatabaseHas('inventories', ['id' => $tool, 'owner_id' => $trip->id, 'owner_type' => PermissionEntityType::FREIGHT_TRIP->value]);
+        $this->assertDatabaseHas('inventories', ['id' => $matchingTool, 'owner_id' => $trip->id, 'owner_type' => PermissionEntityType::FREIGHT_TRIP->value]);
+        $this->assertDatabaseHas('inventories', ['id' => $otherTool, 'owner_id' => $this->companySiteId, 'owner_type' => PermissionEntityType::COMPANY_SITE->value]);
+        $this->assertDatabaseMissing('inventories', ['item_id' => $this->itemId, 'owner_id' => $destination, 'owner_type' => PermissionEntityType::COMPANY_SITE->value]);
+        $this->post(route('company.fire', $carrier))->assertRedirect(route('company.worker', $carrier));
+        $this->delete(route('company.site.destroy', [$this->companyId, $destination]))->assertSessionHasErrors('site');
+        $this->assertDatabaseHas('company_sites', ['id' => $destination]);
+        $this->get(route('company.view', $this->companyId))->assertOk()->assertSee('Auf Frachtfahrt');
+
+        $due = $at + FreightService::LEG_HOURS * 3600;
+        $processor = app(LabourProcessor::class);
+        $this->assertSame(0, $processor->processDue($due - 1)['freight_arrivals']);
+        $this->assertSame(2, $processor->processDue($due + FreightService::LEG_HOURS * 3600)['freight_arrivals']);
+        $this->assertSame(0, $processor->processDue($due + FreightService::LEG_HOURS * 3600)['freight_arrivals']);
+        $this->assertSame(FreightTripStatus::COMPLETED, $trip->refresh()->status);
+        $this->assertSame([$due, $due + FreightService::LEG_HOURS * 3600], $trip->legs()->orderBy('position')->pluck('arrived_at')->all());
+        $this->assertDatabaseHas('inventories', ['id' => $tool, 'owner_id' => $destination,
+            'owner_type' => PermissionEntityType::COMPANY_SITE->value, 'wear' => 500, 'data' => 'engraved', 'timelastvalue' => $this->timestamp]);
+        $this->assertDatabaseHas('inventories', ['id' => $matchingTool, 'owner_id' => $destination, 'owner_type' => PermissionEntityType::COMPANY_SITE->value]);
+        $this->assertDatabaseHas('inventories', ['item_id' => $this->itemId, 'owner_id' => $destination, 'owner_type' => PermissionEntityType::COMPANY_SITE->value, 'stack' => 2]);
+        $this->assertTrue($trip->cargo()->doesntExist());
+        $this->assertDatabaseHas('company_site_events', ['company_site_id' => $destination, 'kind' => 'freight_arrived', 'effective_at' => $due, 'actor_user_id' => null]);
+    }
+
+    public function test_waiting_carrier_can_bring_cargo_home_once(): void
+    {
+        [$destination, $carrier, $stack] = $this->freightFixture();
+        $this->actingAs(User::findOrFail($this->userId));
+        $this->freezeSecond();
+        $dispatch = route('company.freight.dispatch', [$this->companyId, $this->companySiteId]);
+        $data = ['destination_id' => $destination, 'worker_id' => $carrier, 'cargo' => [$stack => 1], 'wait_for_return_cargo' => 1];
+        $this->post($dispatch, $data)->assertSessionHasNoErrors();
+        $this->post($dispatch, $data)->assertSessionHasErrors('worker_id');
+
+        $trip = FreightTrip::query()->where('worker_id', $carrier)->sole();
+        $this->travel(FreightService::LEG_HOURS + 1)->hours();
+        config(['economy.process_labour_on_request' => true]);
+        Cache::forget('economy:labour-request-processing');
+        $this->get(route('company.view', $this->companyId))->assertOk()->assertSee('Rückfahrt vorbereiten');
+        $this->assertSame(FreightTripStatus::WAITING, $trip->refresh()->status);
+        config(['economy.process_labour_on_request' => false]);
+
+        $returnCargo = DB::table('inventories')->where('owner_type', PermissionEntityType::COMPANY_SITE->value)
+            ->where('owner_id', $destination)->where('item_id', $this->itemId)->value('id');
+        $return = route('company.freight.return', [$this->companyId, $destination, $trip]);
+        $this->actingAs(User::findOrFail($this->otherUserId))->post($return, ['cargo' => [$returnCargo => 1]])->assertForbidden();
+        $this->actingAs(User::findOrFail($this->userId))->post($return, ['cargo' => [$returnCargo => 1]])->assertSessionHasNoErrors();
+        $this->post($return)->assertSessionHasErrors('cargo');
+        $this->travel(FreightService::LEG_HOURS)->hours();
+        app(LabourProcessor::class)->processDue();
+        $this->assertSame(FreightTripStatus::COMPLETED, $trip->refresh()->status);
+        $this->assertDatabaseHas('inventories', ['id' => $returnCargo, 'owner_id' => $this->companySiteId, 'stack' => 1]);
+    }
+
+    public function test_freight_refuses_invalid_cargo_and_striking_workers_without_removing_stock(): void
+    {
+        [$destination, $carrier, $stack] = $this->freightFixture();
+        $this->actingAs(User::findOrFail($this->userId));
+        $dispatch = route('company.freight.dispatch', [$this->companyId, $this->companySiteId]);
+        $data = ['destination_id' => $destination, 'worker_id' => $carrier];
+        $this->post($dispatch, $data + ['cargo' => [$stack => 1], 'cargo_quantity' => [$stack => '4']])->assertSessionHasErrors('cargo');
+        $this->post($dispatch, $data + ['cargo' => []])->assertSessionHasErrors('cargo');
+        $this->post($dispatch, ['destination_id' => $this->companySiteId] + $data + ['cargo' => [$stack => 1]])->assertSessionHasErrors('destination_id');
+        DB::table('inventories')->where('id', $stack)->update(['wear' => -2]);
+        $this->get(route('company.worker', $carrier))->assertOk()
+            ->assertSee('Keine Waren zum Verladen.')
+            ->assertDontSee('name="cargo['.$stack.']"', false);
+        $this->post($dispatch, $data + ['cargo' => [$stack => 1]])->assertSessionHasErrors('cargo');
+        DB::table('company_workers')->where('id', $carrier)->update(['paid' => now()->subDays(100)->timestamp]);
+        $this->post($dispatch, $data + ['cargo' => [$stack => 1]])->assertSessionHasErrors('worker_id');
+        $this->assertDatabaseMissing('freight_trips', ['worker_id' => $carrier]);
+        $this->assertDatabaseHas('inventories', ['id' => $stack, 'owner_id' => $this->companySiteId, 'stack' => 3]);
+        $this->get(route('company.worker', $carrier))->assertOk()
+            ->assertSee('Wegen Streik kann keine Fahrt begonnen werden.')
+            ->assertDontSee('Frachtfahrt beginnen');
+    }
+
+    private function freightFixture(): array
+    {
+        $location = \App\Models\Territory\Location::factory()->create(['name' => $this->prefix.'_freight']);
+        $destination = CompanySite::create(['company_id' => $this->companyId, 'location_id' => $location->id, 'name' => 'Zielbetrieb']);
+        $carrier = CompanyWorker::create(['company_id' => $this->companyId, 'company_site_id' => $this->companySiteId,
+            'name' => $this->prefix.'_carrier', 'type' => CompanyWorker::CARRIER_TYPE, 'hired' => now(), 'paid' => now()]);
+        $stack = DB::table('inventories')->where('item_id', $this->itemId)->value('id');
+        DB::table('inventories')->where('id', $stack)->update(['wear' => -1]);
+
+        return [$destination->id, $carrier->id, $stack];
+    }
+
     public function test_resolving_a_provisional_site_does_not_grant_work_for_its_unresolved_past(): void
     {
         DB::table('company_sites')->where('id', $this->companySiteId)->update(['location_id' => null]);
@@ -550,6 +677,12 @@ class CompanyReadTest extends TestCase
             ->pluck('id');
 
         $siteIds = DB::table('company_sites')->whereIn('company_id', $companyIds)->pluck('id');
+        $freightTripIds = DB::table('freight_trips')->whereIn('home_site_id', $siteIds)->pluck('id');
+        DB::table('inventories')->where('owner_type', PermissionEntityType::FREIGHT_TRIP->value)->whereIn('owner_id', $freightTripIds)->delete();
+        DB::table('freight_legs')->whereIn('freight_trip_id', $freightTripIds)->delete();
+        DB::table('freight_trips')->whereIn('id', $freightTripIds)->delete();
+        DB::table('inventories')->where('owner_type', PermissionEntityType::COMPANY_SITE->value)->whereIn('owner_id', $siteIds)
+            ->whereIn('item_id', [$this->itemId, $this->toolItemId, $this->outputItemId])->delete();
         $paymentIds = DB::table('company_payroll_payments')->whereIn('company_site_id', $siteIds)->pluck('id');
         DB::table('company_payroll_allocations')->whereIn('payment_id', $paymentIds)->delete();
         DB::table('company_payroll_payments')->whereIn('id', $paymentIds)->delete();

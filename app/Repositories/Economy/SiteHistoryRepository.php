@@ -59,10 +59,11 @@ class SiteHistoryRepository
         $transfers = Transfer::query()->involving(PermissionEntityType::COMPANY_SITE, $site->id)->toBase()
             ->where('id', '<=', $snapshot['transfers'])->whereRaw('UNIX_TIMESTAMP(created_at) <= ?', [$snapshot['at']])
             ->selectRaw("'transfer' AS source, id, UNIX_TIMESTAMP(created_at) AS sort_at, COALESCE(story_at, UNIX_TIMESTAMP(created_at)) AS effective_at, UNIX_TIMESTAMP(created_at) AS recorded_at, NULL AS payload, 'transfer' AS kind, NULL AS worker_id");
+        $stockEvents = ['inventory', 'freight_dispatched', 'freight_arrived', 'freight_returned_empty'];
         $queries = match ($filter) {
-            'transfers' => $worker ? [$events->whereRaw('0=1')] : [$transfers, $events->where('kind', 'inventory')],
+            'transfers' => $worker ? [$events->whereIn('kind', $stockEvents)] : [$transfers, $events->whereIn('kind', $stockEvents)],
             'production' => [$runs],
-            'personnel' => [$events->where('kind', '!=', 'inventory')],
+            'personnel' => [$events->whereNotIn('kind', $stockEvents)],
             default => $worker ? [$events, $runs] : [$events, $runs, $transfers],
         };
         $query = array_shift($queries);
@@ -90,6 +91,8 @@ class SiteHistoryRepository
                 'resumed' => 'Arbeit wieder aufgenommen', 'waiting' => 'Wartet auf Material', 'materials_resumed' => 'Material wieder verfügbar',
                 'schedule' => 'Arbeitszeit geändert', 'payroll' => 'Löhne ausgezahlt', 'inventory' => 'Inventar geändert',
                 'location' => 'Ort zugeordnet',
+                'freight_dispatched' => 'Frachtfahrt begonnen', 'freight_arrived' => 'Frachtfahrt angekommen',
+                'freight_returned_empty' => 'Leere Rückfahrt begonnen',
             ];
             $postId = $threadId = $group = null;
             if ($row->source === 'transfer') {

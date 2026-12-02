@@ -15,6 +15,8 @@ class CompanyWorker extends Model
 
     public const STRIKE_AFTER_PERIODS = 3;
 
+    public const CARRIER_TYPE = 4;
+
     protected $dateFormat = 'U';
 
     protected $fillable = [
@@ -52,6 +54,11 @@ class CompanyWorker extends Model
             ->whereNull('ended_at')
             ->with('labour.components.item')
             ->orderBy('since');
+    }
+
+    public function freightTrips(): HasMany
+    {
+        return $this->hasMany(FreightTrip::class, 'worker_id');
     }
 
     public function productionRuns(): HasMany

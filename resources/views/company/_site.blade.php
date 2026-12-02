@@ -1,5 +1,5 @@
 @php($implicitSite = $company->sites->count() === 1 && $site->location_id !== null)
-@php($canRelocateSite = $site->location_id === null || (! $site->inventory_exists && $site->workers->isEmpty()))
+@php($canRelocateSite = $site->location_id === null || (! $site->inventory_exists && $site->workers->isEmpty() && ! $site->openFreight?->isNotEmpty()))
 @php($canManageWorkers = auth()->user()?->can('manageWorkers', $site) ?? false)
 <section id="site-{{ $site->id }}" @unless($implicitSite) aria-labelledby="site-{{ $site->id }}-heading" @endunless>
     <header>
@@ -23,7 +23,7 @@
             </label>
             @unless ($canRelocateSite)
             <input type="hidden" name="location_id" value="{{ $site->location_id }}">
-            <p id="site-{{ $site->id }}-relocation-help">Der Ort kann nur geändert werden, wenn der Standort weder Inventar noch Beschäftigte hat.</p>
+            <p id="site-{{ $site->id }}-relocation-help">Der Ort kann nur ohne Inventar, Beschäftigte oder laufende Frachtfahrten geändert werden.</p>
             @endunless
             <x-button type="submit">Standort speichern</x-button>
         </form>
@@ -157,7 +157,7 @@
     <section class="company-worker-groups" aria-labelledby="site-{{ $site->id }}-employees">
     <h4 id="site-{{ $site->id }}-employees" class="company-ruled-heading">Angestellte</h4>
     @php($workerColumns = [[5 => 'Schreiber']])
-    @if ((int) $company->type < 5) @php($workerColumns[0][4] = 'Lieferanten') @endif
+    @if ((int) $company->type < 5) @php($workerColumns[0][4] = 'Fuhrleute') @endif
     @if ((int) $company->type < 4) @php($workerColumns[] = [3 => 'Handwerker']) @endif
     @if ((int) $company->type < 3) @php($workerColumns[] = (int) $company->type === 1 ? [1 => 'Bergmänner'] : [2 => 'Knechte']) @endif
     @foreach ($workerColumns as $column)
@@ -192,6 +192,10 @@
     @endif
     @endforeach
     </section>
+
+    @can('manageInventory', $site)
+    @include('company._freight')
+    @endcan
 
     @php($inventoryGroups = $site->inventory_groups)
     @php($canViewInventory = auth()->check() && auth()->user()->can('viewInventory', $site))

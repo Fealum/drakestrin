@@ -46,6 +46,9 @@ class ProductionService
                     return null;
                 }
                 $company = Company::query()->whereKey($worker->company_id)->lockForUpdate()->firstOrFail();
+                if ($worker->type === CompanyWorker::CARRIER_TYPE) {
+                    return null;
+                }
                 throw_if(DB::table('economy_calendar_state')->where('id', 1)->value('status') === 'activating', \RuntimeException::class, 'Die Arbeitszeiten werden gerade umgestellt.');
                 $scheduled = DB::table('economy_calendar_state')->where('id', 1)->value('status') === 'active';
                 $labour->loadMissing('components.item');

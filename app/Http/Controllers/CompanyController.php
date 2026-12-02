@@ -74,8 +74,10 @@ class CompanyController extends Controller
         $stockSites = $company->sites->filter(fn ($site) => auth()->user()?->can('viewInventory', $site));
         (new Collection($stockSites->all()))->load('inventory.item');
         $operationalSites = $company->sites->filter(fn ($site) => auth()->user()?->can('viewOperations', $site));
-        (new Collection($operationalSites->flatMap->workers->all()))
-            ->load(['activeLabours.labour.components.item', 'activeLabours.currentRun']);
+        $operationalWorkers = new Collection($operationalSites->flatMap->workers->all());
+        $operationalWorkers->load(['activeLabours.labour.components.item', 'activeLabours.currentRun']);
+        (new Collection($operationalWorkers->where('type', CompanyWorker::CARRIER_TYPE)->all()))
+            ->loadExists(['freightTrips as freight_away' => fn ($query) => $query->open()]);
         $company->sites->each(function (CompanySite $site) {
             if (! $site->relationLoaded('inventory')) {
                 $site->setRelation('inventory', new Collection);
@@ -83,20 +85,17 @@ class CompanyController extends Controller
             if (auth()->user()?->can('viewHistory', $site)) {
                 $site->setAttribute('recent_history', app(SiteHistoryRepository::class)->paginate($site, perPage: 5)->getCollection());
             }
+            if (auth()->user()?->can('manageInventory', $site)) {
+                $site->setRelation('openFreight', \App\Models\Economy\FreightTrip::query()->open()->involving($site->id)
+                    ->with(['currentLeg.origin', 'currentLeg.destination'])->orderBy('id')->get());
+            }
             $site->workers->each(function (CompanyWorker $worker) use ($site) {
                 $worker->setRelation('site', $site);
                 $worker->activeLabours->each(fn ($task) => $task->setRelation('companyWorker', $worker));
             });
             $site->setAttribute('inventory_groups', $site->inventory
                 ->where('wear', '!=', InventoryStockState::COMMITTED_TOOL->value)
-                ->groupBy(fn ($inventory) => $inventory->item?->stackable
-                    ? 'stack:'.$inventory->id
-                    : 'identity:'.hash('sha256', serialize([
-                        $inventory->item_id,
-                        $inventory->wear,
-                        $inventory->timelastvalue,
-                        $inventory->data,
-                    ])))
+                ->groupBy(fn ($inventory) => $inventory->pickerGroupKey())
                 ->values());
         });
 
@@ -132,12 +131,22 @@ class CompanyController extends Controller
         ]);
 
         $worker->activeLabours->each(fn ($task) => $task->setRelation('companyWorker', $worker));
+        $isCarrier = $worker->type === CompanyWorker::CARRIER_TYPE;
+        $freightAway = $isCarrier && $worker->freightTrips()->open()->exists();
+        $canDispatchFreight = $isCarrier && $worker->company && $worker->site && Gate::allows('manageInventory', $worker->site);
+        $destinations = $canDispatchFreight
+            ? $worker->company->sites()->whereNotNull('location_id')->whereKeyNot($worker->site->id)->get()
+            : collect();
         $this->setLocation($worker);
 
         return view('company.worker', [
-            'canAssignLabour' => Gate::allows('assignLabour', $worker),
-            'canFire' => Gate::allows('fire', $worker) && $worker->activeLabours->isEmpty(),
-            'labours' => Gate::allows('assignLabour', $worker) && $this->workload($worker) < 1 ? $this->possibleLabours($worker) : collect(),
+            'canAssignLabour' => ! $freightAway && Gate::allows('assignLabour', $worker),
+            'canStopLabour' => Gate::allows('stopLabour', $worker),
+            'canFire' => ! $freightAway && Gate::allows('fire', $worker) && $worker->activeLabours->isEmpty(),
+            'labours' => ! $freightAway && Gate::allows('assignLabour', $worker) && $this->workload($worker) < 1 ? $this->possibleLabours($worker) : collect(),
+            'canDispatchFreight' => $canDispatchFreight,
+            'freightDestinations' => $destinations,
+            'freightAway' => $freightAway,
             'worker' => $worker,
             'workload' => $this->workload($worker),
         ]);
@@ -237,7 +246,7 @@ class CompanyController extends Controller
         $site = $worker->site;
         abort_unless($company && $site, 404);
 
-        if ($worker->activeLabours()->exists()) {
+        if ($worker->activeLabours()->exists() || $worker->freightTrips()->open()->exists()) {
             $this->flashMessage('error', 'company.fire_busy');
 
             return redirect()->route('company.worker', ['worker' => $worker->id]);
@@ -246,7 +255,7 @@ class CompanyController extends Controller
         $settlement = DB::transaction(function () use ($worker, $site) {
             $site->company()->lockForUpdate()->firstOrFail();
             $worker->refresh();
-            abort_if($worker->activeLabours()->exists(), 422);
+            abort_if($worker->activeLabours()->exists() || $worker->freightTrips()->open()->exists(), 422);
             $settlement = $this->settleWorkerSalary($worker, $site);
 
             app(SiteEventRecorder::class)->record($site, 'dismissed', ['worker' => $worker->name, 'amount' => $settlement['paid'], 'unpaid' => $settlement['unpaid']], $worker->id);

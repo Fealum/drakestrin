@@ -17,7 +17,7 @@ other legacy subsystems need their own audit.
 | Hire, dismiss, assign jobs, and process production and wages | Site-local workers, recipes, tools, stock, wage periods, and strike handling exist. Pending working-calendar activation adds daily shifts and preserves progress across pauses. | **Preserved and extended.** Verify activation before changing recipe durations or wages. |
 | Settle dismissal wages from business funds and partly from the owner's pocket; automatically dismiss sufficiently unpaid workers | Dismissal settles site funds and records shortfall; strike recovery keeps assignments and progress. | **Do not copy automatically.** Keep voluntary personal deposits and resumable strikes. Explicit personal liability or dismissal rules would be separate policy decisions. |
 | A missing or striking Schreiber disables the old shop payroll UI | The current company UI offers payout when wages are owed and a Schreiber is employed; it does not hide payout because that Schreiber is on strike. | **Preserve recovery.** Do not reintroduce a strike-related lockout. |
-| Employ Lieferanten | The old files identify the worker class and show assignment text, but the reviewed code does not establish a complete dispatch-and-delivery workflow. The new roster preserves the class without a cargo-in-transit mechanic. | **Design next.** Treat transport as a modernization, not a reconstruction of verified legacy shipment rules. |
+| Employ Lieferanten | The old files identify the worker class and show assignment text, but the reviewed code does not establish a complete dispatch-and-delivery workflow. The new roster calls them Fuhrleute and supports internal freight trips. | **Replaced for internal trips.** Treat transport as a modernization, not a reconstruction of verified legacy shipment rules. |
 
 Primary legacy sources: [shop administration](../old_wbboard/main_shopadmin.php),
 [shop list](../old_wbboard/main_shop.php), [catalogue](../old_wbboard/shop_look.php),
@@ -31,15 +31,16 @@ and [legacy helpers](../old_wbboard/_functions.php) (`killworker`).
 3. Rehearse the documented activation on a fresh private restore before deployment. An older local export is useful for exercising migration, but does not replace a current production-like restore.
 4. Require the activation to reconcile successfully, a second run to be a no-op, and the post-element verifier to pass. Keep the compatible database backup for recovery; do not rely on code-only rollback after activation.
 
-## Next design: transport
+## Internal freight and future stops
 
-Start with dispatch between two resolved sites of the same company. Move goods
-out of the origin when dispatched, keep item identity and quantity while in
-transit, and receive goods at the destination exactly once. Stock in transit
-must not be available to sell, move again, or consume in production. Record both
-ends in site history and leave purchase/payment independent.
+An available Fuhrperson carries goods between resolved sites of the same company.
+Each leg takes eight elapsed simulation hours, independently of workshop shifts.
+Cargo is held in the trip's inventory and becomes available at the destination
+at arrival. A worker returns empty by default, or stays at the destination when
+asked to wait for return cargo. The worker's employment stays at the home site.
+The same bounded catch-up that processes production also processes freight arrivals.
 
-Decide the time basis, arrival rules, and whether a Lieferant is required before
-implementation. The first version does not need a routing engine, cross-company
-carriers, freight contracts, taxes, or an atomic exchange. Keep recipe balancing
-and the later worker-contract/labour-market remodel separate.
+Trips use ordered legs, so later stops can reuse the same in-transit inventory.
+Before allowing inter-company stops, add explicit handover consent at each stop
+and preserve independent payment. Keep route planning, freight contracts, taxes,
+recipe balancing, and the labour-market remodel separate.

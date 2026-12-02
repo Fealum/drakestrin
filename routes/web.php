@@ -3,6 +3,7 @@
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\CompanyFreightController;
 use App\Http\Controllers\CompanyInventoryController;
 use App\Http\Controllers\CompanyManagementController;
 use App\Http\Controllers\CompanySiteController;
@@ -196,6 +197,8 @@ Route::put('/company/{company}/sites/{site}/inventory', [CompanyInventoryControl
 
 Route::get('/company/{company}/sites/{site}/history', CompanySiteHistoryController::class)->name('company.site.history');
 Route::post('/company/{company}/sites/{site}/schedule', [CompanySiteController::class, 'schedule'])->name('company.site.schedule');
+Route::post('/company/{company}/sites/{site}/freight', [CompanyFreightController::class, 'dispatch'])->name('company.freight.dispatch');
+Route::post('/company/{company}/sites/{site}/freight/{trip}/return', [CompanyFreightController::class, 'returnHome'])->name('company.freight.return');
 
 Route::controller(CompanySiteController::class)->group(function () {
     Route::post('/company/{company}/sites', 'store')->name('company.site.store');

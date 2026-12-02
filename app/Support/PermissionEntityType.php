@@ -9,6 +9,7 @@ use App\Models\Dictionary\Word;
 use App\Models\Economy\Company;
 use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
+use App\Models\Economy\FreightTrip;
 use App\Models\Encyclopedia\Page;
 use App\Models\Territory\Location;
 use App\Models\Territory\Settlement;
@@ -32,6 +33,7 @@ enum PermissionEntityType: int
     case TERRITORY = 10;
     case LOCATION = 11;
     case SETTLEMENT = 12;
+    case FREIGHT_TRIP = 13;
 
     public function modelClass(): string
     {
@@ -49,6 +51,7 @@ enum PermissionEntityType: int
             self::TERRITORY => Territory::class,
             self::LOCATION => Location::class,
             self::SETTLEMENT => Settlement::class,
+            self::FREIGHT_TRIP => FreightTrip::class,
         };
     }
 
@@ -64,6 +67,7 @@ enum PermissionEntityType: int
             $model instanceof Character => self::CHARACTER,
             $model instanceof CompanySite => self::COMPANY_SITE,
             $model instanceof CompanyWorker => self::COMPANY_WORKER,
+            $model instanceof FreightTrip => self::FREIGHT_TRIP,
             $model instanceof Word => self::DICTIONARY_WORD,
             $model instanceof Territory => self::TERRITORY,
             $model instanceof Location => self::LOCATION,

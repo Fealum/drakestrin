@@ -24,7 +24,7 @@ class CompanyWorkerPolicy
 
     public function assignLabour(User $user, CompanyWorker $worker): bool
     {
-        return $this->manage($user, $worker);
+        return $worker->type !== CompanyWorker::CARRIER_TYPE && $this->manage($user, $worker);
     }
 
     public function stopLabour(User $user, CompanyWorker $worker): bool

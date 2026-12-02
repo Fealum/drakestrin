@@ -34,6 +34,18 @@
                     <a href="{{ route('post.view', $detail->postId) }}">Beitrag</a>
                 @endif
             @else
+                @if (isset($detail->details['other_site']))
+                <p>Anderer Standort: {{ $detail->details['other_site'] }}</p>
+                @if ($detail->details['items'])
+                <ul>
+                    @foreach ($detail->details['items'] as $item)
+                    <li>{{ $item['name'] }}@if($item['quantity'] !== null) ({{ $item['quantity'] }})@endif</li>
+                    @endforeach
+                </ul>
+                @else
+                <p>Ohne Fracht</p>
+                @endif
+                @endif
                 @if (isset($detail->details['task']))<p>{{ $detail->details['task'] }}</p>@endif
                 @if (isset($detail->details['amount']))<p>{{ \App\Support\Currency::format($detail->details['amount']) }}</p>@endif
                 @if (isset($detail->details['allocations']))

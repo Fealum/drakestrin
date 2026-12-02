@@ -14,7 +14,7 @@ class LabourProcessor
 
     private const PROCESS_LOCK_SECONDS = 300;
 
-    public function __construct(private ProductionService $production) {}
+    public function __construct(private ProductionService $production, private FreightService $freight) {}
 
     public function processDue(?int $now = null): array
     {
@@ -55,6 +55,7 @@ class LabourProcessor
     private function processDueEvents(int $now, array $stats): array
     {
         $blockedIds = [];
+        $leg = $this->freight->nextDue($now);
 
         for ($event = 0; $event < self::MAX_EVENTS_PER_PASS; $event++) {
             $activeLabour = $this->dueQuery($now)
@@ -62,6 +63,14 @@ class LabourProcessor
                 ->orderBy('until')
                 ->orderBy('id')
                 ->first();
+
+            if ($leg && (! $activeLabour || $leg->due_at <= $activeLabour->until->timestamp)) {
+                $this->freight->arrive($leg);
+                $stats['freight_arrivals']++;
+                $leg = $this->freight->nextDue($now);
+
+                continue;
+            }
 
             if (! $activeLabour) {
                 return $stats;
@@ -75,7 +84,7 @@ class LabourProcessor
             }
         }
 
-        $stats['limit_reached'] = $this->dueQuery($now)->exists();
+        $stats['limit_reached'] = $this->dueQuery($now)->exists() || $this->freight->nextDue($now) !== null;
 
         return $stats;
     }
@@ -111,6 +120,7 @@ class LabourProcessor
         return [
             'processed' => 0,
             'finished' => 0,
+            'freight_arrivals' => 0,
             'paused' => 0,
             'skipped_resources' => 0,
             'limit_reached' => false,

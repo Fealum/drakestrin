@@ -95,4 +95,15 @@ class Inventory extends Model
     {
         return (int) $this->wear >= 0;
     }
+
+    public function pickerGroupKey(): string
+    {
+        return $this->item?->stackable ? 'stack:'.$this->id
+            : 'identity:'.hash('sha256', serialize([$this->item_id, $this->wear, $this->timelastvalue, $this->data]));
+    }
+
+    public function isAvailableForHandover(): bool
+    {
+        return $this->wear >= InventoryStockState::RESERVED->value;
+    }
 }

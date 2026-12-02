@@ -6,6 +6,9 @@
         @if ($worker->site)
         <li>Standort: {{ $worker->site->name }}</li>
         @endif
+        @if ($freightAway)
+        <li><a href="{{ route('company.view', $worker->company).'#site-'.$worker->company_site_id }}">Auf Frachtfahrt</a></li>
+        @endif
         @if ($canFire)
         <li><form action="{{ route('company.fire', $worker) }}" method="post">@csrf<x-button type="submit">entlassen</x-button></form></li>
         @endif
@@ -49,7 +52,7 @@
                 @elseif (!$activeLabour->currentRun)
                 <br>Wartet auf Rohstoffe.
                 @endif
-                @if ($canAssignLabour && !$activeLabour->stop_requested_at)
+                @if ($canStopLabour && !$activeLabour->stop_requested_at)
                 <form action="{{ route('company.stop_labour', $activeLabour) }}" method="post">
                     @csrf
                     <x-button type="submit">Arbeit beenden</x-button>
@@ -60,6 +63,15 @@
             @endforeach
         @endif
     </ol>
+
+    @if ($canDispatchFreight && ! $freightAway)
+    @include('company._worker-freight', [
+        'company' => $worker->company,
+        'site' => $worker->site,
+        'destinations' => $freightDestinations,
+        'dispatchWorker' => $worker,
+    ])
+    @endif
 
     @include('company._production-history', ['runs' => $worker->productionRuns])
 
