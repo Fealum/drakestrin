@@ -1,4 +1,5 @@
 <x-main-layout :title="'»'.$character->name.'« bearbeiten'" alt-title="Charakter bearbeiten" css="user_edit">
+    <x-slot:moreCss><link rel="stylesheet" href="{{ asset('css/_character-form.css') }}"></x-slot:moreCss>
     <form name="editcharacter" action="{{ route('user.edit_character', $character) }}" method="post" enctype="multipart/form-data">
         @csrf
 
@@ -30,17 +31,14 @@
             <input type="text" name="birthday" id="birthday" value="{{ old('birthday', $character->birthday) }}">
             @error('birthday') <span class="small">{{ $message }}</span> @enderror
         </p>
-        <p>
-            <label for="location">Herkunft</label>
-            <input type="text" name="location" id="location" value="{{ old('location', $character->location) }}">
-        </p>
+        @include('user._character-background')
         <p>
             <label for="interests">Interessen</label>
             <input type="text" name="interests" id="interests" value="{{ old('interests', $character->interests) }}">
         </p>
         <p>
-            <label for="work">Amt oder Beruf</label>
-            <input type="text" name="work" id="work" value="{{ old('work', $character->work) }}">
+            <label for="work">Amt oder Beruf <small>(freiwillig)</small></label>
+            @include('user._character-work')
         </p>
         <input type="hidden" name="edit" value="1">
         <input type="submit" value="Ändern">

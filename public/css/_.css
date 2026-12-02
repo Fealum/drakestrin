@@ -39,6 +39,23 @@
     flex: 0 0 auto;
 }
 
+.entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    margin-block: 1.25rem;
+}
+
+.entry-actions a.button--primary {
+    color: var(--control-surface);
+    text-decoration: none;
+}
+
+.entry-actions a.button--primary:focus-visible {
+    background: var(--control-green-dark);
+}
+
 @font-face {
 	font-family: "Linux Libertine Display";
 	src: url(fonts/linlibertine_display.ttf) format("truetype");

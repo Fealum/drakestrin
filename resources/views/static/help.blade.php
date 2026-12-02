@@ -12,7 +12,7 @@
     <p>Wenn du jetzt noch am Lesen bist, stehen die Chancen nicht schlecht, dass du Interesse gewonnen hast und mitmachen möchtest! Das geht ganz einfach, indem du dich im Forum anmeldest.</p>
     <h3>Wie meldet man sich an?</h3>
     <h4>Anmeldung im Forum</h4>
-    <p>Um sich bei Drachenstein anzumelden, muss man zuerst oben rechts auf "Registrieren" klicken. Von dort wird man, nachdem man seine Mailadresse bestätigt hat, durch die Registrierung geführt.</p>
+    <p>Unter <a href="{{ route('register') }}">Mitspielen</a> findest Du eine kurze Einführung und das Anmeldeformular. Nachdem Du Deine E-Mail-Adresse bestätigt hast, kannst Du Dein Benutzerkonto einrichten.</p>
     <p>Der Name, mit dem Du Dich im Forum anmeldest, ist Dein Benutzername, unter dem Dich andere Benutzer kennen werden. Für jeden Charakter, den Du spielst, kannst Du allerdings anschließend ein eigenes Charakterprofil anlegen, sodass Dein Benutzername nicht der Name Deines Charakters sein muss.</p>
     <h4>Charaktererstellung</h4>
     <p>Die Charaktererstellung spielt in Drachenstein eine wichtige Rolle. Man kann nicht einfach von einem Tag auf den anderen seinen Charakter ändern, allerdings kann man beliebig viele Charaktere gleichzeitig spielen.</p>

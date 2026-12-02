@@ -1,0 +1,65 @@
+main .postuser > h4 {
+	margin: 0;
+	padding: 0;
+	color: black;
+}
+
+main .post-author {
+	color: #36731b;
+}
+
+main > div.post {
+	min-height: 60px;
+	position: relative;
+}
+
+main > div.post > div.postuser {
+	overflow: auto;
+	display: flex;
+	justify-content: space-between;
+}
+
+main > div.post + div.post {
+	border-top: 1px solid #aaa;
+	padding-top: 5px;
+	margin-top: 5px;
+	clear: both;
+}
+
+main > div.post > img {
+	position: absolute;
+	height: 60px;
+	width: 60px;
+}
+
+main div.post > div > h4 {
+	float: left;
+	margin-left: 65px;
+}
+
+main div.post div.postuser p {
+	display: flex;
+}
+
+main div.post > .postcontent, main div.post > form {
+	margin-left: 65px;
+	display: block;
+}
+
+@media (max-width: 48rem) {
+	main > div.post > img {
+		width: 36px;
+		height: 36px;
+	}
+	main > div.post > .postuser {
+		min-height: 36px;
+		align-items: center;
+	}
+	main div.post > .postuser > h4,
+	main div.post > .postcontent {
+		margin-left: 0;
+	}
+	main div.post > img + .postuser > h4 {
+		margin-left: 44px;
+	}
+}

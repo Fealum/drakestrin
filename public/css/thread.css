@@ -2,6 +2,7 @@
 @import url('_.css');
 @import url('_inventory.css');
 @import url('_options.css');
+@import url('_forum-post.css');
 
 [x-cloak] {
 	display: none !important;
@@ -23,56 +24,6 @@ main h4 {
 	margin: 0px;
 	padding: 0px;
 	color: black;
-}
-
-main > div.post {
-	min-height: 60px;
-	position: relative;
-}
-
-main > div.post > div.postuser {
-	overflow: auto;
-	display: flex;
-	justify-content: space-between;
-}
-
-main > div.post + div.post {
-	border-top: 1px solid #aaa;
-	padding-top: 5px;
-	margin-top: 5px;
-	clear: both;
-}
-
-main > div.followpost {
-	margin-left: 65px;
-}
-
-main > div.post > img {
-	position: absolute;
-	height: 60px;
-	width: 60px;
-}
-
-main div.post > div > h4 {
-	float: left;
-	margin-left: 65px;
-}
-
-main div.followpost > div > h4 {
-	margin-left: 0px;
-}
-
-main div.post div.postuser p {
-	display: flex;
-}
-
-main div.post > .postcontent, main div.post > form {
-	margin-left: 65px;
-	display: block;
-}
-
-main div.followpost > .postcontent {
-	margin-left: 0px;
 }
 
 main .postnumber {
@@ -1089,21 +1040,6 @@ div.token-input-dropdown ul li.token-input-selected-dropdown-item {
 #post-composer .composer-element-poll fieldset:last-child > label { flex: 1 1 12rem; margin: 0; }
 
 @media (max-width: 48rem) {
-	main > div.post > img {
-		width: 36px;
-		height: 36px;
-	}
-	main > div.post > .postuser {
-		min-height: 36px;
-		align-items: center;
-	}
-	main div.post > .postuser > h4,
-	main div.post > .postcontent {
-		margin-left: 0;
-	}
-	main div.post > img + .postuser > h4 {
-		margin-left: 44px;
-	}
 	main div.post > form.post-composer { margin-left: 0; }
 	main div.post > form.post-composer { grid-template-columns: 36px minmax(0, 1fr); }
 	.composer-author { margin-left: 0; grid-template-columns: minmax(0, 1fr); }

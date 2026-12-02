@@ -1,0 +1,77 @@
+@charset "utf-8";
+@import url('_.css');
+@import url('_forum-post.css');
+
+.register-scene-choices {
+    display: grid;
+    gap: .5rem;
+    justify-items: start;
+    min-inline-size: 0;
+    margin: .35rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.register-scene-choices input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+.register-scene-choices input + label {
+    padding-inline: var(--button-padding-inline);
+    text-align: left;
+}
+
+.register-scene-choices input:checked + .button {
+    background: var(--control-green);
+    color: var(--control-surface);
+}
+
+.register-scene-choices input:focus-visible + label {
+    outline: var(--control-focus-width) solid var(--control-green);
+    outline-offset: var(--control-focus-offset);
+}
+
+.register-scene-reply {
+    display: none;
+}
+
+.register-scene-choice:has(#scene-ask:checked) ~ #scene-reply-ask,
+.register-scene-choice:has(#scene-price:checked) ~ #scene-reply-price {
+    display: block;
+}
+
+#registrierung {
+    scroll-margin-top: 5rem;
+}
+
+.register-email {
+    display: grid;
+    grid-template-columns: fit-content(28%) minmax(0, 1fr) fit-content(40%);
+    align-items: center;
+    gap: .5rem;
+    max-width: 42rem;
+}
+
+.register-email label {
+    width: auto;
+    padding: 0;
+    text-align: left;
+}
+
+.register-email input {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.register-email button {
+    hyphens: auto;
+}
+
+.register-email .notice {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: 0;
+}

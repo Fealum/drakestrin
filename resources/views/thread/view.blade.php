@@ -36,25 +36,8 @@
     @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread)])
 
     @forelse ($posts as $postNumber => $post)
-    @php($character = $post->character)
-    <div id="post{{ $post->id }}" class="post">
-        @if ($character)
-        <x-avatar :subject="$character" size="post" />
-        @endif
-
-        <div class="postuser">
-            <h4>
-                @if ($unreadPostIds->contains($post->id))
-                <span class="option new">(Neu)</span>
-                @endif
-                @if ($character)
-                <a href="{{ route('user.character', $character) }}">{{ $character->name }}</a>
-                @else
-                Unbekannter Charakter
-                @endif
-                <span class="datetime"><x-datetime :time="$post->time" /></span>
-            </h4>
-            <p>
+        <x-forum-post :character="$post->character" :time="$post->time" :unread="$unreadPostIds->contains($post->id)" id="post{{ $post->id }}">
+            <x-slot:actions>
                 <a class="postnumber small" href="{{ route('thread.view', ['thread' => $thread, 'page' => $posts->currentPage() > 1 ? $posts->currentPage() : null]) }}#post{{ $post->id }}">{{ $postNumber + 1 + (($posts->currentPage() - 1) * $posts->perPage()) }}</a>
                 @if($composerData)
                 <x-icon-action type="submit" icon="quote" label="zitieren" form="post-composer" name="intent" value="quote:{{ $post->id }}" formnovalidate />
@@ -69,10 +52,8 @@
                 @can('viewIp', $post)
                 <x-icon-action icon="ip" label="IP" :href="route('post.ip', $post)" />
                 @endcan
-            </p>
-        </div>
+            </x-slot:actions>
 
-        <div class="postcontent">
             @foreach($post->elements as $element)
                 @if($element->type === \App\Support\PostElementType::MESSAGE && $element->message)
                     @include('post-element.message', ['message' => $element->message])
@@ -84,8 +65,7 @@
                     @include('post-element.poll', ['element' => $element])
                 @endif
             @endforeach
-        </div>
-    </div>
+        </x-forum-post>
     @empty
     <p>Keine Beiträge!</p>
     @endforelse
@@ -95,4 +75,9 @@
     @if ($composerData)
         @include('draft.edit', $composerData)
     @endif
+    @guest
+        <p class="entry-actions">
+            <a class="button button--primary" href="{{ route('register') }}">Mitspielen</a>
+        </p>
+    @endguest
 </x-main-layout>

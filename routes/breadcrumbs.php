@@ -22,9 +22,9 @@ use App\Models\Territory\Settlement;
 use App\Models\Territory\Territory;
 use App\Models\User;
 use App\Models\User\Character;
-use App\Models\User\UserContact;
 // This import is also not required, and you could replace `BreadcrumbTrail $trail`
 //  with `$trail`. This is nice for IDE type checking and completion.
+use App\Models\User\UserContact;
 use App\Support\PermissionEntityType;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Diglactic\Breadcrumbs\Generator as BreadcrumbTrail;

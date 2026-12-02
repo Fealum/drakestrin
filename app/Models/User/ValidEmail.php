@@ -2,6 +2,7 @@
 
 namespace App\Models\User;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class ValidEmail extends Model
@@ -28,4 +29,9 @@ class ValidEmail extends Model
     protected $casts = [
         'valid_until' => 'datetime',
     ];
+
+    public function scopeUnexpired(Builder $query): Builder
+    {
+        return $query->where('valid_until', '>', now()->timestamp);
+    }
 }

@@ -61,9 +61,11 @@ class PostComposerViewData
                 $transferContexts[$index] ?? [], $transferPickers[$index] ?? [], $draft->character_id, $locations);
         }
 
+        $boards = $thread ? collect() : Board::query()->where('cat', 0)->orderBy('sort')->orderBy('name')->get()
+            ->filter(fn (Board $board) => Gate::allows('view', $board) && Gate::allows('createThread', $board));
+
         return [
-            'boards' => $thread ? collect() : Board::query()->where('cat', 0)->orderBy('sort')->orderBy('name')->get()
-                ->filter(fn (Board $board) => Gate::allows('view', $board) && Gate::allows('createThread', $board)),
+            'boards' => $boards,
             'canCreatePoll' => $this->permissions->allows('createpoll', $permissionTarget, $user),
             'canCreateCharacter' => $this->permissions->allows('createcharacter', $permissionTarget, $user),
             'canEndScene' => $this->permissions->allows('endthreadscene', $permissionTarget, $user),

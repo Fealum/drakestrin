@@ -20,6 +20,8 @@ class Character extends Model
 {
     use HasFactory;
 
+    public const ORIGIN_OUTSIDE_REALM = 'outside';
+
     protected $fillable = [
         'name',
         'regdate',
@@ -29,6 +31,9 @@ class Character extends Model
         'avatar',
         'interests',
         'location',
+        'people_key',
+        'origin_territory_id',
+        'origin_outside_realm',
         'post_count',
         'work',
         'gender',
@@ -55,6 +60,7 @@ class Character extends Model
         'avatar' => 'integer',
         'gender' => 'integer',
         'user_id' => 'integer',
+        'origin_outside_realm' => 'boolean',
     ];
 
     public function user(): BelongsTo
@@ -65,6 +71,11 @@ class Character extends Model
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
+    }
+
+    public function originProvince(): BelongsTo
+    {
+        return $this->belongsTo(Territory::class, 'origin_territory_id');
     }
 
     public function inventory(): MorphMany

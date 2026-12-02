@@ -1,0 +1,116 @@
+:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset {
+    margin: 1.25rem 0;
+    padding: .5rem 1rem 1rem;
+    border: 1px solid #abb8a4;
+    min-width: 0;
+}
+
+:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset > legend {
+    padding-inline: .35rem;
+    font-weight: bold;
+}
+
+:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset > p > label,
+form[name="editcharacter"] label[for="work"] {
+    display: block;
+    width: auto;
+    text-align: left;
+}
+
+form[name="createcharacter"] > fieldset > legend > label {
+    width: auto;
+    padding: 0;
+    text-align: left;
+}
+
+:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset input {
+    max-width: 100%;
+}
+
+.background-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--choice-count), auto);
+    gap: .25rem .85rem;
+    margin-top: .35rem;
+}
+
+.background-picker-choice {
+    display: contents;
+}
+
+.background-picker-choice > label {
+    grid-column: 1;
+    position: relative;
+    width: auto;
+    padding: .3rem .5rem;
+    border: 1px solid transparent;
+    border-radius: .2rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.background-picker-choice input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@media (hover: hover) {
+    .background-picker-choice label:hover:not(:has(input:checked)) {
+        background: #f2f7ef;
+    }
+}
+
+.background-picker-choice label:has(input:checked) {
+    background: #e9f2e6;
+    border-color: #7b967b;
+}
+
+.background-picker-choice label:has(input:focus-visible) {
+    outline: 2px solid #36731b;
+    outline-offset: 2px;
+}
+
+.background-picker-description {
+    display: none;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+    padding: .65rem .85rem;
+    background: #f5f4ed;
+}
+
+.background-picker-description > p {
+    margin: 0;
+}
+
+.background-picker-description > a {
+    display: inline-block;
+    margin-top: .5rem;
+}
+
+.background-picker-prompt,
+.background-picker-choice:has(> label > input:checked) > .background-picker-description {
+    display: block;
+}
+
+.background-picker:has(input:checked:not([value=""])) > .background-picker-prompt {
+    display: none;
+}
+
+@media (max-width: 40rem) {
+    .background-picker {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+    }
+
+    .background-picker-description {
+        grid-column: 1;
+        grid-row: auto;
+        margin-top: .35rem;
+    }
+}

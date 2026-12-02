@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\User\Character;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -192,6 +193,39 @@ class UserReadTest extends TestCase
         $form = $this->get('/user/createcharacter/' . $this->userId);
         $form->assertOk();
         $form->assertSee('Neuen Charakter erstellen');
+        $form->assertSeeInOrder([
+            '<legend><label for="name">Wie heißt Dein Charakter?</label></legend>',
+            '<legend>Volk <small>(freiwillig)</small></legend>',
+            'Kaum ein Winkel des Kaiserreiches',
+            'id="people_key-andere"',
+            '<legend>Herkunft <small>(freiwillig)</small></legend>',
+            'Maguschakademie zu Riom',
+            'Jenseits des Reichs',
+            '<legend><label for="work">Amt oder Beruf <small>(freiwillig)</small></label></legend>',
+        ], false);
+        $form->assertDontSee('Mehr über Deine Figur festlegen');
+        $form->assertViewHas('people', fn($people) => $people->keys()->all() === [
+            'menschen',
+            'halblinge',
+            'vampire',
+            'elfen',
+            'elben',
+            'zwerge',
+            'drachen',
+            'andere',
+        ]);
+        $form->assertSee('type="radio" id="people_key-menschen"', false);
+        $form->assertSee('type="radio" id="origin_territory_id-5"', false);
+        $form->assertDontSee('value="thisz"', false);
+        $form->assertSee('/encyclopedia/view/106', false);
+        $form->assertSee('/encyclopedia/view/107', false);
+        $form->assertSee('/encyclopedia/view/108', false);
+        $form->assertSee('/encyclopedia/view/109', false);
+        $form->assertSee('Pisar im Kompendium');
+
+        $this->from('/user/createcharacter/'.$this->userId)
+            ->post('/user/createcharacter/'.$this->userId, ['name' => $this->prefix.'_new_character', 'people_key' => 'orks'])
+            ->assertSessionHasErrors('people_key');
 
         $response = $this->post('/user/createcharacter/' . $this->userId, [
             'name' => $this->prefix . '_new_character',
@@ -202,12 +236,91 @@ class UserReadTest extends TestCase
             ->value('id');
 
         $this->assertNotNull($characterId);
-        $response->assertRedirect('/user/editcharacter/' . $characterId);
+        $response->assertRedirect('/user/character/' . $characterId . '/ready');
+        $this->get('/user/character/' . $characterId . '/ready')->assertOk()->assertSee('ist bereit fürs Spiel');
+        $this->get('/user/editcharacter/' . $characterId)->assertOk()->assertSee('type="radio" id="people_key-orks"', false);
+        $this->actingAs(User::findOrFail($this->viewerId))
+            ->get('/user/character/' . $characterId . '/ready')->assertForbidden();
         $this->assertDatabaseHas('characters', [
             'id' => $characterId,
             'user_id' => $this->userId,
             'usertext' => '',
+            'people_key' => null,
+            'origin_territory_id' => null,
         ]);
+    }
+
+    public function test_character_owner_can_add_background_choices_and_keep_legacy_location_text(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId));
+        $editUrl = '/user/editcharacter/' . $this->characterId;
+
+        $this->get($editUrl)->assertOk()->assertSee($this->prefix . '_char_location');
+        $this->from($editUrl)->post($editUrl, ['people_key' => 'halblinge', 'origin_territory_id' => 1])
+            ->assertSessionHasErrors('origin_territory_id');
+        $this->post($editUrl, ['people_key' => 'halblinge', 'origin_territory_id' => 5, 'work' => 'Schmiedin'])
+            ->assertRedirect('/user/character/' . $this->characterId);
+
+        $this->assertDatabaseHas('characters', [
+            'id' => $this->characterId,
+            'people_key' => 'halblinge',
+            'origin_territory_id' => 5,
+            'location' => $this->prefix . '_char_location',
+            'work' => 'Schmiedin',
+        ]);
+        $this->get('/user/character/' . $this->characterId)->assertOk()->assertSee('Halblinge')->assertSee('Pisar');
+    }
+
+    public function test_character_owner_can_switch_between_outside_origin_and_a_province(): void
+    {
+        $this->actingAs(User::findOrFail($this->userId));
+        $editUrl = '/user/editcharacter/' . $this->characterId;
+        $profileUrl = '/user/character/' . $this->characterId;
+
+        $this->from($editUrl)->post($editUrl, ['people_key' => 'thisz'])
+            ->assertSessionHasErrors('people_key');
+        DB::table('characters')->where('id', $this->characterId)->update(['people_key' => 'thisz']);
+        $this->post($editUrl, ['origin_territory_id' => Character::ORIGIN_OUTSIDE_REALM, 'location' => ''])
+            ->assertRedirect($profileUrl);
+        $this->assertDatabaseHas('characters', [
+            'id' => $this->characterId,
+            'people_key' => 'thisz',
+            'origin_territory_id' => null,
+            'origin_outside_realm' => true,
+        ]);
+        $this->get($profileUrl)->assertOk()->assertSee('Jenseits des Reichs');
+
+        $this->post($editUrl, ['origin_territory_id' => 5])->assertRedirect($profileUrl);
+        $this->assertDatabaseHas('characters', [
+            'id' => $this->characterId,
+            'origin_territory_id' => 5,
+            'origin_outside_realm' => false,
+        ]);
+    }
+
+    public function test_character_ready_suggests_the_matching_origin_board_before_the_fixed_play_locations(): void
+    {
+        $this->grantPermit($this->userId, 'createthread');
+        $this->actingAs(User::findOrFail($this->userId));
+        $editUrl = '/user/editcharacter/'.$this->characterId;
+        $readyUrl = '/user/character/'.$this->characterId.'/ready';
+
+        $this->post($editUrl, ['origin_territory_id' => 4])->assertRedirect();
+        $this->get($readyUrl)->assertOk()->assertSeeInOrder([
+            '/draft/topic/32?character='.$this->characterId,
+            'Dies ist das Unterforum Deiner Herkunftsprovinz.',
+            'Grifftens Taverne',
+            'Marktschreier',
+        ], false)->assertDontSee('/draft/topic/142?character=', false);
+
+        $this->post($editUrl, ['origin_territory_id' => Character::ORIGIN_OUTSIDE_REALM])->assertRedirect();
+        $this->get($readyUrl)->assertOk()->assertSeeInOrder([
+            '/draft/topic/142?character='.$this->characterId,
+            'Ausland',
+            'Hier spielt, was jenseits des Reichs geschieht.',
+            'Grifftens Taverne',
+            'Marktschreier',
+        ], false)->assertDontSee('/draft/topic/32?character=', false);
     }
 
     public function test_user_owner_can_edit_profile_and_select_avatarCharacter(): void

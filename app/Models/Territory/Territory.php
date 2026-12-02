@@ -5,6 +5,7 @@ namespace App\Models\Territory;
 use App\Models\User\Character;
 use App\Models\Concerns\HasSpatialGeometry;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,9 @@ class Territory extends Model
 
     public $timestamps = false;
 
+    public const EMPIRE_ID = 1;
+    public const PROVINCE_TYPE = '2';
+
     protected $casts = [
         'parent_id' => 'integer',
         'character_id' => 'integer',
@@ -41,6 +45,11 @@ class Territory extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class);
+    }
+
+    public function scopeProvinces(Builder $query): Builder
+    {
+        return $query->where('type', self::PROVINCE_TYPE)->where('parent_id', self::EMPIRE_ID);
     }
 
     public function children(): HasMany

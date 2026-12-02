@@ -1,26 +1,42 @@
-<x-main-layout title="Sali Vuz!" css="index" :no-breadcrumbs="true">
-    <p class="initial">Herzlich Willkommen in Drachenstein! Vielleicht fragt Ihr Euch nun, wo Ihr hier gelandet seid, doch das ist schnell erklärt: Drachenstein ist eine sogenannte Mikronation, ein virtueller Staat im Internet, und gleichzeitig ein Browserrollenspiel. Wir simulieren ein Kaiserreich in einer Fantasiewelt, seine Politik, seine Wirtschaft, und natürlich auch sein alltägliches Leben. Möchtet Ihr mitmachen? Nichts leichter als das! Registriert Euch, denkt Euch einen Charakter aus, und stellt im Forum einen Antrag auf Staatsbürgerschaft. Wir freuen uns auf Euch!</p>
-    <div id="index-tiles">
-        <div id="index-stats">
-            <a href="{{ route('board.filter', ['filter' => 'date_last:1d']) }}"><em>{{ $postCount24h }}</em> Beiträge in den letzten 24 Stunden;</a>
-            <a href="{{ route('board.filter', ['filter' => 'date_last:7d']) }}"><em>{{ $postCount7d }}</em> Beiträge in den letzten sieben Tagen.</a>
-        </div>
-        @if ($news)
-        <div id="index-news">
-            <img src="{{ asset('css/img/eksnor.png') }}" />
-            <p><x-datetime :time="$news->time" /></p>
-            <p>{{ $news->contentSummary() }}</p>
-        </div>
-        @endif
-        @if ($word)
-        <div id="index-word">
-            <a href="{{ route('dictionary.view', $word) }}">{{ $word->word }}</a>
-            @forelse ($word->translationKeysFrom as $key)
-            <p>{{ $key->toWord->word }},&nbsp;<em class="small">{{ $key->toWord->wordType?->code }}.</em></p>
-            @empty
-            &ndash;&ndash;
-            @endforelse
-        </div>
-        @endif
-    </div>
+<x-main-layout :title="auth()->check() ? 'Sali Vuz, ' . auth()->user()->name . '!' : 'Sali Vuz, Wanderin! Sali Vuz, Wanderer!'" css="index" :no-breadcrumbs="true">
+    @guest
+        <p id="index-introduction">Vielleicht möchtest Du Dich als Gelehrter den Geheimnissen der Magie widmen, als Kaufmann die sieben Provinzen bereisen oder am kaiserlichen Hof Dein Glück versuchen. Vielleicht genügt Dir auch ein kleines Haus am Meer und die Gesellschaft einiger sonderbarer Nachbarn. An Möglichkeiten mangelt es in Drachenstein jedenfalls nicht.</p>
+        <p>Seit 2003 schreiben wir gemeinsam an der Geschichte dieser Welt. Das Kaiserreich Drachenstein ist ein deutschsprachiges Fantasy-Forenrollenspiel und zugleich eine Mikronation, deren Politik, Wirtschaft und gesellschaftliches Leben von ihren Mitspielern gestaltet werden.</p>
+        <p>Erschaffe einen Charakter, führe ein anderes Leben und sieh, wohin es Dich führt. Erfahrung ist nicht vonnöten: die spannendsten Geschichten schreibt ohnehin die Neugierde.</p>
+        <p class="entry-actions">
+            <a class="button button--primary" href="{{ route('register') }}">Teil dieser Welt werden</a>
+            <a class="button" href="{{ route('encyclopedia') }}">Das Kaiserreich entdecken</a>
+        </p>
+    @else
+        <p class="entry-actions">
+            @if ($canCreateFirstCharacter)
+                <a class="button button--primary" href="{{ route('user.create_character', auth()->user()) }}">Ersten Charakter erstellen</a>
+            @endif
+            <a @class(['button button--primary' => ! $canCreateFirstCharacter]) href="{{ route('board') }}">Zum Forum</a>
+            <a href="{{ route('draft.index') }}">Entwürfe</a>
+            <a href="{{ route('subscriptions.index') }}">Abonnements</a>
+        </p>
+    @endguest
+
+    @if ($news || $word)
+        <aside id="index-highlights" aria-label="Aus Drachenstein">
+            @if ($news)
+                <section id="index-news" aria-label="Aus dem Eksnor">
+                    <img src="{{ asset('css/img/eksnor.png') }}" alt="Eksnor">
+                    <p>Aus dem Archiv · <x-datetime :time="$news->time" /></p>
+                    <p>{{ $news->contentSummary() }}</p>
+                </section>
+            @endif
+            @if ($word)
+                <section id="index-word" aria-label="Aus dem Diktionar">
+                    <a href="{{ route('dictionary.view', $word) }}">{{ $word->word }}</a>
+                    @forelse ($word->translations as $translation)
+                        <p>{{ $translation->word }}@if ($translation->wordType),&nbsp;<em class="small">{{ $translation->wordType->code }}.</em>@endif</p>
+                    @empty
+                        <p>&ndash;&ndash;</p>
+                    @endforelse
+                </section>
+            @endif
+        </aside>
+    @endif
 </x-main-layout>

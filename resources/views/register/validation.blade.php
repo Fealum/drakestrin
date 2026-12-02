@@ -1,5 +1,10 @@
-<x-main-layout title="Registrieren" :no-breadcrumbs="true">
-    <h3>Erster Schritt getan!</h3>
-	<p>Wenn sich kein Fehler eingeschlichen hat, wurde Dir soeben eine Email an die angegebene Adresse <em>{{ $email }}</em> zugestellt. In dieser ist ein für {{ config('auth.valid_email_timeout') / 60 }} Stunden gültiger Link enthalten, mit dem Du Deine Email-Adresse bestätigen kannst.</p>
-	<p>Nach der Bestätigung kannst Du mit der Registrierung fortfahren.</p>
+<x-main-layout title="E-Mail-Adresse bestätigen" :no-breadcrumbs="true">
+    <p>Schau im Postfach für <strong>{{ $email }}</strong> nach dem Bestätigungslink. Damit kannst Du Dein Konto einrichten. Der Link ist {{ config('auth.valid_email_timeout') / 60 }} Stunden gültig.</p>
+    <p>Falls keine E-Mail ankommt, prüfe auch den Spamordner.</p>
+    @error('email') <p class="notice notice_error">{{ $message }}</p> @enderror
+    <form class="entry-actions" action="{{ route('register.resend') }}" method="post">
+        @csrf
+        <x-button type="submit">Link erneut senden</x-button>
+        <a href="{{ route('register') }}#registrierung">Adresse ändern</a>
+    </form>
 </x-main-layout>

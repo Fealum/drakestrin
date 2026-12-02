@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\User\CharacterRequest;
+use App\Models\Board\Thread;
 use App\Models\User;
 use App\Models\User\Character;
 use App\Models\User\Protocol;
 use App\Models\User\UserContact;
+use App\Repositories\Board\OnboardingForumRepository;
 use App\Repositories\Economy\TransferRepository;
+use App\Repositories\User\CharacterBackgroundRepository;
 use App\Services\PermissionService;
 use App\Support\PermissionEntityType;
 use Illuminate\Database\Eloquent\Builder;
@@ -187,28 +191,34 @@ class UserController extends Controller
         ]);
     }
 
-    public function createCharacter(Request $request, User $user): View|RedirectResponse
+    public function createCharacter(CharacterRequest $request, User $user, CharacterBackgroundRepository $backgrounds): View|RedirectResponse
     {
-        $this->requireUser();
-        abort_unless($this->permissionService->allowsOwn('createcharacter', $user, $user->id, $request->user()), 403);
-
         if ($request->isMethod('post')) {
-            $data = $request->validate([
-                'name' => ['required', 'string', 'max:85'],
-            ]);
-
             $character = Character::create([
-                'name' => trim($data['name']),
+                'name' => $request->validated('name'),
                 'regdate' => now()->timestamp,
                 'user_id' => $user->id,
                 'usertext' => '',
+                ...$request->details(),
             ]);
 
-            return redirect()->route('user.edit_character', ['character' => $character->id]);
+            return to_route($request->user()->id === $user->id ? 'user.create_character_ready' : 'user.edit_character', $character);
         }
 
-        return view('user.createcharacter', [
-            'user' => $user,
+        return view('user.createcharacter', ['user' => $user] + $backgrounds->choices(forCreation: true));
+    }
+
+    public function characterReady(Request $request, Character $character, OnboardingForumRepository $forum): View
+    {
+        $user = $request->user();
+        abort_unless($user && $character->user_id === $user->id, 403);
+        $canCreateThread = $user->can('create', Thread::class);
+
+        return view('user.character-ready', [
+            'character' => $character,
+            'canCreateThread' => $canCreateThread,
+            'suggestedBoards' => $canCreateThread ? $forum->suggestedBoards($user, $character) : collect(),
+            'openThreads' => $forum->openThreads($user),
         ]);
     }
 
@@ -217,6 +227,7 @@ class UserController extends Controller
         $character->load([
             'companies',
             'inventory.item',
+            'originProvince',
             'territories',
             'user',
         ]);
@@ -234,37 +245,20 @@ class UserController extends Controller
         ]);
     }
 
-    public function editCharacter(Request $request, Character $character): View|RedirectResponse
+    public function editCharacter(CharacterRequest $request, Character $character, CharacterBackgroundRepository $backgrounds): View|RedirectResponse
     {
         $character->load(['companies', 'inventory.item', 'user']);
         $this->setLocation($character);
 
-        $ownerId = $character->user?->id;
-        abort_unless(
-            $request->user()
-            && ($request->user()->id === $ownerId || $this->permissionService->allows('editcharacter', $character, $request->user())),
-            403
-        );
-
         if ($request->isMethod('post')) {
-            $data = $request->validate([
-                'usertext' => ['nullable', 'string'],
-                'gender' => ['nullable', 'integer', 'in:0,1,2'],
-                'birthday' => ['nullable', 'integer', 'min:0'],
-                'location' => ['nullable', 'string', 'max:255'],
-                'interests' => ['nullable', 'string', 'max:255'],
-                'work' => ['nullable', 'string', 'max:255'],
-                'changeavatar' => ['nullable', 'boolean'],
-                'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,gif,png', 'max:500'],
-            ]);
+            $data = $request->validated();
 
             $update = [
                 'usertext' => $data['usertext'] ?? '',
                 'gender' => (int) ($data['gender'] ?? 0),
                 'birthday' => (int) ($data['birthday'] ?? 0),
-                'location' => $data['location'] ?? '',
                 'interests' => $data['interests'] ?? '',
-                'work' => $data['work'] ?? '',
+                ...$request->details(),
             ];
 
             if ($request->boolean('changeavatar') && $request->hasFile('avatar')) {
@@ -280,7 +274,7 @@ class UserController extends Controller
         return view('user.editcharacter', [
             'avatarMaxKilobytes' => 500,
             'character' => $character,
-        ]);
+        ] + $backgrounds->choices());
     }
 
     private function applyOrder(Builder $query, string $order): void

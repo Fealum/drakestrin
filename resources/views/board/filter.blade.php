@@ -55,6 +55,9 @@
             <label for="board-search-message">Beitragstext</label>
             <input id="board-search-message" type="search" name="message" value="{{ $filters['message'] }}">
             <button type="submit" class="button">Suchen</button>
+            @guest
+                <a href="{{ route('register') }}">Mitspielen</a>
+            @endguest
 
             <details @if ($hasAdvancedFilters) open @endif>
                 <summary>Erweiterte Filter</summary>

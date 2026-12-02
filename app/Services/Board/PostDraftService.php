@@ -42,12 +42,14 @@ class PostDraftService
         ]);
     }
 
-    public function topic(User $user, ?Board $board = null): PostDraft
+    public function topic(User $user, ?Board $board = null, ?int $characterId = null): PostDraft
     {
+        $preferredCharacter = $characterId ? $user->characters()->whereKey($characterId)->value('id') : null;
+
         return new PostDraft([
             'user_id' => $user->id,
             'board_id' => $board?->id,
-            'character_id' => $user->characters()->orderBy('name')->value('id'),
+            'character_id' => $preferredCharacter ?? $user->characters()->orderBy('name')->value('id'),
             'creates_character' => false,
             'payload' => [['type' => 'message', 'message' => '', 'smilies' => true]],
             'version' => 0,

@@ -1,12 +1,12 @@
 @charset "utf-8";
 @import url('_.css');
 
-.initial {
+#index-introduction {
 	padding-top: 1em;
 	clear: both;
 }
 
-.initial::first-letter {
+#index-introduction::first-letter {
 	font: 4em/1em Dearest;
 	margin-top: -0.04em;
 	color: #36731B;
@@ -14,53 +14,25 @@
 	padding: 0em 0.05em 0em 0;
 }
 
-#index-tiles {
-	padding-top: 30px;
-	clear: both;
+#index-highlights {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	gap: 1rem;
+	margin-top: 2rem;
+	max-width: 46rem;
 }
 
-#index-tiles div {
-	width: 100%;
-	max-width: 290px;
-	min-height: 186px;
-	padding: 10px;
-	padding-top: 2em;
-	margin-right: 10px;
+#index-highlights > section {
+	padding: 1.25rem;
 	background: #e7e7e7;
-	display: block;
-	float: left; 
 	font: 1em/1.875em Linux Biolinum;
 }
 
-#index-stats {
-	text-align: center;
-	transition: color .7s;
+#index-news img {
+	max-width: 100%;
 }
 
-#index-stats em {
-	font: 4em/0.8em Georgia;
-	display: block;
-	color: #777;
-	font-style: italic;
-	padding-right: 1.5em;
-	transition: color .7s;
-}
-
-#index-stats a {
-	transition: color .7s;
-}
-
-#index-stats a:hover, #index-stats a:hover em {
-	background: none;
-	color: black;
-}
-
-#index-stats em:nth-child(2) {
-	padding-right: 0;
-	padding-left: 1.5em;
-}
-
-#index-news p:nth-child(2) {
+#index-news > img + p {
 	text-align: right;
 	font: 0.875em/1.25em Linux Biolinum;
 }
@@ -69,16 +41,17 @@
 	text-align: center;
 }
 
-#index-word > a:nth-child(1) {
-	font: 4em/0.8em Georgia;
-	color: #777;
+#index-word > a {
+	font: 2.5rem/1.1 Georgia;
+	color: #464646;
 	font-style: italic;
 	display: block;
+	overflow-wrap: anywhere;
 	padding-bottom: 0.2em;
 	transition: color .7s;
 }
 
-#index-word > a:nth-child(1):hover {
+#index-word > a:hover {
 	background: none;
 	color: black;
 }

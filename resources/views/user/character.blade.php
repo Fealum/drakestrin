@@ -30,8 +30,12 @@
                 @if ((int) $character->birthday > 0)
                 <li><em>Geburtstag:</em> {{ $character->birthday }}</li>
                 @endif
-                @if ($character->location)
-                <li><em>Herkunft:</em> {{ $character->location }}</li>
+                @if ($peopleName = config('character_backgrounds.people')[$character->people_key][0] ?? null)
+                <li><em>Volk:</em> {{ $peopleName }}</li>
+                @endif
+                @php($originName = $character->origin_outside_realm ? config('character_backgrounds.outside_realm.name') : $character->originProvince?->name)
+                @if ($character->location || $originName)
+                <li><em>Herkunft:</em> {{ implode(', ', array_unique(array_filter([$character->location, $originName]))) }}</li>
                 @endif
                 @if ($character->interests)
                 <li><em>Interessen:</em> {{ $character->interests }}</li>

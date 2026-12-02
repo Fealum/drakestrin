@@ -2,75 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\User\RequestRegistrationEmail;
 use App\Mail\EmailValidation;
 use App\Models\Access\Group;
 use App\Models\Board\Post;
 use App\Models\User;
-use App\Models\User\UserPreference;
 use App\Models\User\ValidEmail;
 use App\Support\ThreadEmailFrequency;
-use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisterController extends Controller
 {
-    public function start()
+    private const PENDING_EMAIL = 'registration.pending_email';
+
+    public function start(Request $request): View
     {
-        return view('register.start');
+        return view('register.start', ['pendingEmail' => $request->session()->get(self::PENDING_EMAIL)]);
     }
 
-    public function validation(Request $request): RedirectResponse|View
+    public function validation(RequestRegistrationEmail $request): RedirectResponse
     {
-        $validEmail = Validator::make(
-            $request->all(),
-            [
-                'email' => 'bail|required|email:rfc,dns',
-            ],
-            [
-                'email.required' => 'Bitte gebe eine Email-Adresse an.',
-                'email.email' => 'Bitte gebe eine gültige Email-Adresse an.',
-            ],
-        );
+        $email = $request->validated('email');
+        $request->session()->put(self::PENDING_EMAIL, $email);
 
-        if ($validEmail->fails()) {
-            return redirect()->route('register')
-                ->withErrors($validEmail)
-                ->withInput();
-        }
+        return $this->requestConfirmation($email);
+    }
 
-        $this->clearValidEmails();
+    public function checkEmail(Request $request): RedirectResponse|View
+    {
+        $email = $request->session()->get(self::PENDING_EMAIL);
 
-        $uniqueEmail = Validator::make($request->all(), [
-            'email' => 'bail|unique:App\Models\User|unique:App\Models\User\ValidEmail',
-        ]);
+        return $email ? view('register.validation', ['email' => $email]) : to_route('register');
+    }
 
-        if ($uniqueEmail->fails()) {
-            return view('register.validation');
-        }
+    public function resend(Request $request): RedirectResponse
+    {
+        $email = $request->session()->get(self::PENDING_EMAIL);
 
-        $newValidEmail = ValidEmail::create([
-            'email' => $uniqueEmail->safe()->only('email')['email'],
-            'valid_until' => now()->addMinutes(config('auth.valid_email_timeout')),
-        ]);
-
-        $key = $this->makeKey($newValidEmail->email, $newValidEmail->valid_until);
-
-        Mail::to($newValidEmail->email)->send(new EmailValidation($newValidEmail->email, $key));
-
-        return view('register.validation', ['email' => $newValidEmail->email]);
+        return $email ? $this->requestConfirmation($email, resend: true) : to_route('register');
     }
 
     public function registration(Request $request, string $email, string $key): RedirectResponse|View
     {
-        $this->clearValidEmails();
-
-        $validEmail = ValidEmail::where('email', $email)->first();
+        $validEmail = ValidEmail::query()->unexpired()->where('email', $email)->first();
 
         if (! $validEmail) {
             $this->flashMessage('error', 'register.email_not_in_system');
@@ -78,7 +61,7 @@ class RegisterController extends Controller
             return redirect()->route('register');
         }
 
-        if ($key !== $this->makeKey($email, $validEmail->valid_until)) {
+        if (! hash_equals($this->makeKey($validEmail), $key)) {
             $this->flashMessage('error', 'register.invalid_key', ['email' => $email]);
 
             return redirect()->route('register');
@@ -87,12 +70,13 @@ class RegisterController extends Controller
         if ($request->isMethod('post')) {
             $validated = $request->validate(
                 [
-                    'name' => 'required|unique:App\Models\User',
-                    'password' => 'required|confirmed',
+                    'name' => ['bail', 'required', 'string', 'max:85', 'unique:'.User::class],
+                    'password' => ['bail', 'required', 'string', 'confirmed'],
                     'terms' => 'accepted',
                 ],
                 [
                     'name.required' => 'Bitte gib einen Nutzernamen ein.',
+                    'name.max' => 'Der Nutzername darf höchstens 85 Zeichen lang sein.',
                     'name.unique' => 'Dieser Nutzername wird bereits für ein Nutzerkonto verwendet.',
                     'password.required' => 'Bitte gib ein Passwort ein.',
                     'password.confirmed' => 'Die beiden eingegebenen Passwörter stimmen nicht überein.',
@@ -100,22 +84,61 @@ class RegisterController extends Controller
                 ],
             );
 
-            $now = Carbon::now();
+            $newUser = $this->createAccount($validEmail, $key, $validated['name'], Hash::make($validated['password']));
+            if (! $newUser) {
+                $this->flashMessage('error', 'register.email_not_in_system');
 
-            $newUser = User::create([
-                'name' => $validated['name'],
-                'email' => $email,
-                'password' => Hash::make($validated['password']),
+                return to_route('register');
+            }
+
+            Auth::login($newUser, true);
+
+            $request->session()->forget(self::PENDING_EMAIL);
+
+            return redirect()->route('register.welcome');
+        }
+
+        return view('register.registration', [
+            'email' => $validEmail->email,
+            'key' => $key,
+        ]);
+    }
+
+    public function welcome(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return to_route('register');
+        }
+
+        return view('register.welcome', [
+            'canCreateCharacter' => $this->permissionService->allowsOwn('createcharacter', $user, $user->id, $user),
+        ]);
+    }
+
+    private function createAccount(ValidEmail $validEmail, string $key, string $name, string $passwordHash): ?User
+    {
+        return DB::transaction(function () use ($validEmail, $key, $name, $passwordHash): ?User {
+            $pending = ValidEmail::query()->unexpired()->lockForUpdate()->find($validEmail->id);
+            if (! $pending || ! hash_equals($this->makeKey($pending), $key) || User::query()->where('email', $pending->email)->exists()) {
+                return null;
+            }
+
+            $now = now();
+            $user = User::create([
+                'name' => $name,
+                'email' => $pending->email,
+                'password' => $passwordHash,
                 'usertext' => '',
                 'regdate' => $now,
                 'lastvisit' => $now,
                 'lastactivity' => $now,
             ]);
 
-            UserPreference::create([
-                'user_id' => $newUser->id,
+            $user->preference()->create([
                 'auto_subscribe' => true,
-                'default_email_frequency' => $newUser->receiveemails
+                'default_email_frequency' => $user->receiveemails
                     ? ThreadEmailFrequency::ONCE_UNTIL_READ
                     : ThreadEmailFrequency::NONE,
                 'read_tracking_started_at' => $now->timestamp,
@@ -124,34 +147,57 @@ class RegisterController extends Controller
                 'last_weekly_digest_at' => $now->timestamp,
             ]);
 
-            $defaultGroup = Group::find(1);
-            $newUser->groups()->attach($defaultGroup);
+            $user->groups()->attach(Group::findOrFail(1));
+            $pending->delete();
 
-            Auth::login($newUser, true);
+            return $user;
+        }, 3);
+    }
 
-            $validEmail->delete();
+    private function makeKey(ValidEmail $email): string
+    {
+        $appKey = config('app.key');
 
-            return redirect()->route('register.welcome');
+        return md5($appKey.$email->email.$appKey.$email->valid_until->timestamp.$appKey);
+    }
+
+    private function requestConfirmation(string $email, bool $resend = false): RedirectResponse
+    {
+        $key = 'registration-email:'.hash('sha256', mb_strtolower($email));
+        $redirect = to_route('register.check_email');
+        $lock = Cache::lock($key.':sending', 30);
+        if (! $lock->get()) {
+            return $redirect->with('status', 'Die Anfrage wird bereits bearbeitet.');
         }
 
-        return view('register.registration', [
-            'email' => $email,
-            'key' => $key,
-        ]);
-    }
+        try {
+            $accepted = RateLimiter::attempt($key, 3, function () use ($email): void {
+                if (User::query()->where('email', $email)->exists()) {
+                    return;
+                }
 
-    public function welcome(): View
-    {
-        return view('register.welcome');
-    }
+                ValidEmail::query()->where('valid_until', '<=', now()->timestamp)->delete();
+                $pending = ValidEmail::query()->unexpired()->firstOrCreate(
+                    ['email' => $email],
+                    ['valid_until' => now()->addMinutes(config('auth.valid_email_timeout'))],
+                );
 
-    private function makeKey(string $email, Carbon $validUntil): string
-    {
-        return md5(config('app.key').$email.config('app.key').$validUntil->timestamp.config('app.key'));
-    }
+                Mail::to($pending->email)->send(new EmailValidation($pending->email, $this->makeKey($pending)));
+            }, 600);
 
-    private function clearValidEmails(): void
-    {
-        ValidEmail::where('valid_until', '<', now()->timestamp)->delete();
+            if (! $accepted) {
+                return $redirect->with('status', 'Bitte warte ein paar Minuten, bevor Du einen weiteren Link anforderst.');
+            }
+
+            return $resend
+                ? $redirect->with('status', 'Wenn für diese Adresse eine Registrierung möglich ist, haben wir den Link erneut gesendet.')
+                : $redirect;
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return $redirect->withErrors(['email' => 'Die E-Mail konnte gerade nicht versendet werden. Bitte versuche es erneut.']);
+        } finally {
+            $lock->release();
+        }
     }
 }

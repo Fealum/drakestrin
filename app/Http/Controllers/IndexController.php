@@ -4,16 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Board\Post;
 use App\Models\Dictionary\Word;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class IndexController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $postCount24h = Post::where('time', '>=', now()->subDay()->timestamp)->count();
-        $postCount7d = Post::where('time', '>=', now()->subDays(7)->timestamp)->count();
+        $user = $request->user();
+        $canCreateFirstCharacter = $user
+            && ! $user->characters()->exists()
+            && $this->permissionService->allowsOwn('createcharacter', $user, $user->id, $user);
 
-        $word = Word::with(['translationKeysFrom.toWord.wordType'])
+        $word = Word::with('translations.wordType')
             ->where('language_id', 2)
             ->inRandomOrder()
             ->first();
@@ -25,8 +28,7 @@ class IndexController extends Controller
 
         return view('index', [
             'news' => $news,
-            'postCount24h' => $postCount24h,
-            'postCount7d' => $postCount7d,
+            'canCreateFirstCharacter' => $canCreateFirstCharacter,
             'word' => $word,
         ]);
     }

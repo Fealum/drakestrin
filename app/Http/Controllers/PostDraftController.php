@@ -66,7 +66,8 @@ class PostDraftController extends Controller
             $this->authorize('createThread', $board);
         }
 
-        $draft = $this->drafts->topic($request->user(), $board);
+        $characterId = $request->integer('character');
+        $draft = $this->drafts->topic($request->user(), $board, $characterId ?: null);
 
         return view('draft.page', $this->composer->make($draft, $request->user(), null));
     }

@@ -814,6 +814,7 @@ class ForumModelTest extends TestCase
 
         $urls = array_map('strval', $xml->xpath('//*[local-name()="loc"]'));
         $topic = 'https://drakestrin.example/thread/view/'.$this->threadId;
+        $this->assertContains('https://drakestrin.example/register', $urls);
         $this->assertSame([$topic, $topic.'/2'], array_values(array_filter($urls,
             fn (string $url) => $url === $topic || str_starts_with($url, $topic.'/'))));
         $this->assertNotContains('https://drakestrin.example/thread/view/'.$privateThread->id, $urls);

@@ -24,7 +24,9 @@
         <p><label for="draft-title">Titel</label><input id="draft-title" name="title" maxlength="225" required value="{{ old('title', $draft->title) }}"></p>
         <p><label for="draft-board">Forum</label><select id="draft-board" name="board" required>
             <option value="">Forum wählen</option>
-            @foreach($boards as $board)<option value="{{ $board->id }}" @selected((int) old('board', $draft->board_id) === $board->id)>{{ $board->name }}</option>@endforeach
+            @foreach($boards as $board)
+                <option value="{{ $board->id }}" @selected((int) old('board', $draft->board_id) === $board->id)>{{ $board->name }}</option>
+            @endforeach
         </select></p>
         @endunless
 
