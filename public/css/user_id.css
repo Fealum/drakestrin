@@ -1,30 +1,33 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_inventory.css');
-@import url('_options.css');
-
+@layer pages {
 main ol {
 	list-style-type: none;
 	padding:0px;
 	margin:0px;
 }
 
-main > ol.columns {
+.profile-sections {
 	width: 100%;
+	list-style: none;
+	margin: 0;
 }
 
-main > ol.columns > li {
+.profile-heading {
+	margin: 0;
+	font: bold 1em/1.875 var(--font-reading);
+}
+
+.profile-sections > li {
 	display: inline-block;
 	width: 100%;
 }
 
-main > ol.columns > li li {
+.profile-sections > li li {
 	margin-left: 15px;
 	line-height: 1.4em;
 	margin-bottom: 0.4em;
 }
 
-main > ol.columns em {
+.profile-sections em {
 	display: block;
 	margin-left: -15px;
 	font: 0.75em/1em Linux Biolinum;
@@ -50,7 +53,7 @@ main img {
 	padding-top: 0;
 }
 
-main ol#user_characters {
+#user_characters {
 	list-style-type: none;
 	padding:0px;
 	margin:0px;
@@ -61,7 +64,7 @@ main ol#user_characters {
 	position: relative;
 }
 
-main ol#user_characters li {
+#user_characters li {
 	width: 100%;
 	padding-bottom: 5px;
 	border-bottom: 1px solid #aaa;
@@ -72,33 +75,33 @@ main ol#user_characters li {
 
 }
 
-main ol#user_characters li:last-child {
+#user_characters li:last-child {
 	border-bottom: none;
 	margin-bottom: 0;
 	padding-bottom: 0;
 }
 
-main ol#user_characters img {
+#user_characters img {
 	position: absolute;
 	left: -35px;
 	height: 30px;
 	width: 30px;
 }
 
-main ol#user_characters p {
+#user_characters p {
 	clear: none;
 	padding-top: 0px;
 	margin-left: 35px;
 }
 
-main ol#user_characters li#morecharacters {
+#user_characters li.character-list-more {
 	position: absolute;
 	bottom: 0;
 	background: #ddd;
 	background: linear-gradient(to bottom, rgba(255,255,255,0) 0%,rgba(255,255,255,1) 50%,rgba(255,255,255,1) 100%);
 	text-align: center;
 	font: 0.75em/1em Linux Biolinum, FontAwesome;
-	color: #36731B;
+	color: var(--color-link);
 	height: 15px;
 	padding-top: 30px;
 	text-transform: lowercase;
@@ -106,12 +109,12 @@ main ol#user_characters li#morecharacters {
 	transition: opacity .7s, color .7s;
 }
 
-main ol#user_characters li#morecharacters:hover {
+#user_characters li.character-list-more:hover {
 	opacity: 0.8;
 	color: #000;
 }
 
-main ol#user_characters li#createchar input[type="text"] {
+#user_characters li#createchar input[type="text"] {
 	background: none;
 	color: #1a1a1a;
 	width: 60%;
@@ -121,7 +124,7 @@ main ol#user_characters li#createchar input[type="text"] {
 	margin-right: 5px;
 }
 
-main ol#user_characters li#createchar input[type="submit"] {
+#user_characters li#createchar input[type="submit"] {
 	width: auto;
 	background: none;
 	font: 1em/1.25em Linux Biolinum, FontAwesome;
@@ -130,7 +133,7 @@ main ol#user_characters li#createchar input[type="submit"] {
 	transition: border .7s, color .7s;
 }
 
-main ol#user_characters li#createchar:hover input[type="submit"] {
+#user_characters li#createchar:hover input[type="submit"] {
 	width: auto;
 	background: none;
 	font: 1em/1.25em Linux Biolinum, FontAwesome;
@@ -148,7 +151,8 @@ main ol#user_characters li#createchar:hover input[type="submit"] {
 	top: 0.2em;
 }
 
-main ol.columns > li > ol.inventory > li {
+.profile-sections > li > ol.inventory > li {
 	margin-left: 0px;
 	margin-bottom: 5px;
+}
 }

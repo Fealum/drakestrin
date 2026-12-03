@@ -11,10 +11,8 @@ class MainLayout extends Component
 {
     public $title;
     public $altTitle;
-    public $headerImg;
-    public $notice;
+    public int $banner;
     public $css;
-    public $moreCss;
     public $noBreadcrumbs;
     public string $seoTitle;
     public ?string $description;
@@ -26,9 +24,7 @@ class MainLayout extends Component
     public function __construct(
         $title = null,
         $altTitle = null,
-        $notice = null,
         $css = null,
-        $moreCss = null,
         $noBreadcrumbs = false,
         ?string $seoTitle = null,
         ?string $description = null,
@@ -36,10 +32,8 @@ class MainLayout extends Component
     ) {
         $this->title = $title ?? 'Startseite';
         $this->altTitle = $altTitle ?? $this->title;
-        $this->headerImg = rand(1, 6);
-        $this->notice = $notice ?? [];
-        $this->css = $css ?? '_';
-        $this->moreCss = $moreCss ?? '';
+        $this->banner = random_int(1, 6);
+        $this->css = $css;
         $this->noBreadcrumbs = $noBreadcrumbs ?? false;
         $route = request()->route()?->getName();
         $landing = Seo::LANDING_PAGES[$route] ?? null;

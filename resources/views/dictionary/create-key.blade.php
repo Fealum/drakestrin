@@ -30,11 +30,6 @@
     </div>
 
     @push('scripts')
-    <style>
-        .js .js-hidden {
-            display: none !important;
-        }
-    </style>
     <script>
     document.addEventListener('alpine:init', function () {
         Alpine.data('dictionaryKeySearch', function (searchUrl) {

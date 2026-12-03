@@ -6,12 +6,12 @@
         @endforeach
     </p>
 
-    <h3>
+    <h2 class="section-heading">
         {{ $languageFrom->name }}&nbsp;&ndash;&nbsp;{{ $languageTo->name }}
         @if ($canCreate)
         <x-icon-action icon="create" label="Neues Wort erstellen" :href="route('dictionary.create')" />
         @endif
-    </h3>
+    </h2>
     <ul class="columns">
         @forelse ($words as $word)
         <li>
@@ -27,7 +27,7 @@
         @endforelse
     </ul>
 
-    <h3><span>Historie</span></h3>
+    <h2 class="section-heading">Historie</h2>
     <p>
         10. Juli 2006 - Erste funktionsfähige Version<br />
         Gleicher Tag, Spätabends - Darstellung in TMTe eingebaut<br />
@@ -43,6 +43,6 @@
         12. Juni 2007 - Generelle Umänderung der Darstellung in Wörterbuchform<br />
         27. August 2011 - Generalüberarbeitung
     </p>
-    <h3><span>Geplant</span></h3>
+    <h2 class="section-heading">Geplant</h2>
     <p>- Anzeige nur bestimmter Buchstaben möglich</p>
 </x-main-layout>

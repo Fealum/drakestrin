@@ -156,8 +156,10 @@ class TerritoryTest extends TestCase
         $response->assertSee('Provinz ' . $this->prefix . '_province');
         $response->assertSee('Grafschaft ' . $this->prefix . '_county');
         $response->assertSee($this->prefix . '_capital');
-        $response->assertSee('x-data="territoryMap', false);
-        $response->assertSee('js/alpine.min.js', false);
+        $response->assertSee('<figure id="territory_map"', false);
+        $response->assertSee('data-territory-map=', false);
+        $response->assertSee('id="territory_children"', false);
+        $response->assertSee('js/territory-map.js', false);
         $response->assertSee('js/d3.v4.min.js', false);
         $response->assertSee('children.geojson', false);
         $response->assertSee('settlements.geojson', false);

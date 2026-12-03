@@ -33,7 +33,7 @@
         @endif
     </div>
 
-    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread)])
+    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread), 'label' => 'Beitragsseiten oberhalb des Themas'])
 
     @forelse ($posts as $postNumber => $post)
         <x-forum-post :character="$post->character" :time="$post->time" :unread="$unreadPostIds->contains($post->id)" id="post{{ $post->id }}">
@@ -70,7 +70,7 @@
     <p>Keine Beiträge!</p>
     @endforelse
 
-    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread)])
+    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread), 'label' => 'Beitragsseiten unterhalb des Themas'])
 
     @if ($composerData)
         @include('draft.edit', $composerData)

@@ -1,7 +1,7 @@
 @php($implicitSite = $company->sites->count() === 1 && $site->location_id !== null)
 @php($canRelocateSite = $site->location_id === null || (! $site->inventory_exists && $site->workers->isEmpty() && ! $site->openFreight?->isNotEmpty()))
 @php($canManageWorkers = auth()->user()?->can('manageWorkers', $site) ?? false)
-<section id="site-{{ $site->id }}" @unless($implicitSite) aria-labelledby="site-{{ $site->id }}-heading" @endunless>
+<section id="site-{{ $site->id }}" data-site-panel @unless($implicitSite) aria-labelledby="site-{{ $site->id }}-heading" @endunless>
     <header>
     @unless ($implicitSite)
         <h3 id="site-{{ $site->id }}-heading">{{ $site->name }}</h3>
@@ -200,9 +200,9 @@
     @php($inventoryGroups = $site->inventory_groups)
     @php($canViewInventory = auth()->check() && auth()->user()->can('viewInventory', $site))
     @php($inventoryColumns = [
-        ['state' => 'production', 'title' => 'Produktionsgüter', 'description' => 'Werden zur Herstellung anderer Güter verwendet.', 'icon' => 'icon-production', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->stockState() === \App\Support\InventoryStockState::PRODUCTION)],
-        ['state' => 'reserved', 'title' => 'Vorbehaltsgüter', 'description' => 'Werden für besondere Zwecke vorbehalten.', 'icon' => 'icon-reserved', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->stockState() === \App\Support\InventoryStockState::RESERVED)],
-        ['state' => 'sale', 'title' => 'Verkaufsgüter', 'description' => 'Werden zu einem gesetzten Preis frei verkauft.', 'icon' => 'icon-sale', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->isForSale())],
+        ['state' => 'production', 'title' => 'Produktionsgüter', 'description' => 'Werden zur Herstellung anderer Güter verwendet.', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->stockState() === \App\Support\InventoryStockState::PRODUCTION)],
+        ['state' => 'reserved', 'title' => 'Vorbehaltsgüter', 'description' => 'Werden für besondere Zwecke vorbehalten.', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->stockState() === \App\Support\InventoryStockState::RESERVED)],
+        ['state' => 'sale', 'title' => 'Verkaufsgüter', 'description' => 'Werden zu einem gesetzten Preis frei verkauft.', 'groups' => $inventoryGroups->filter(fn ($group) => $group->first()?->isForSale())],
     ])
     @if ($canViewInventory && $inventoryGroups->isNotEmpty())
     <h4 class="company-ruled-heading">Inventar</h4>
@@ -214,7 +214,7 @@
         <div class="company-inventory-columns">
             @foreach ($inventoryColumns as $column)
             <section class="company-inventory-column" data-inventory-state="{{ $column['state'] }}">
-                <h5><svg class="company-inventory-heading-icon" aria-hidden="true"><use href="{{ asset('css/img/company_icons.svg') }}#{{ $column['icon'] }}"></use></svg>{{ $column['title'] }}</h5>
+                <h5><x-icon :name="'stock-'.$column['state']" class="company-inventory-heading-icon" />{{ $column['title'] }}</h5>
                 <small>{{ $column['description'] }}</small>
                 <ol class="company-inventory">
                     @foreach ($column['groups'] as $inventoryGroup)

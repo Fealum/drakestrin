@@ -20,28 +20,22 @@
         <li>
             <input type="radio" name="inventory[{{ $inventory->id }}][state]" id="inventory-{{ $inventory->id }}-state-production" value="production" @checked($selectedState === 'production')/>
             <label for="inventory-{{ $inventory->id }}-state-production" title="Produktionsgut">
-                <svg class="inventory-icon" aria-hidden="true">
-                    <use href="{{ asset('css/img/company_icons.svg') }}#icon-production"></use>
-                </svg>
-                <span class="sr-only">Produktionsgut</span>
+                <x-icon name="stock-production" class="inventory-icon" />
+                <span class="visually-hidden">Produktionsgut</span>
             </label>
         </li>
         <li>
             <input type="radio" name="inventory[{{ $inventory->id }}][state]" id="inventory-{{ $inventory->id }}-state-reserved" value="reserved" @checked($selectedState === 'reserved')/>
             <label for="inventory-{{ $inventory->id }}-state-reserved" title="Vorbehaltsgut">
-                <svg class="inventory-icon" aria-hidden="true">
-                    <use href="{{ asset('css/img/company_icons.svg') }}#icon-reserved"></use>
-                </svg>
-                <span class="sr-only">Vorbehaltsgut</span>
+                <x-icon name="stock-reserved" class="inventory-icon" />
+                <span class="visually-hidden">Vorbehaltsgut</span>
             </label>
         </li>
         <li>
             <input type="radio" name="inventory[{{ $inventory->id }}][state]" id="inventory-{{ $inventory->id }}-state-sale" value="sale" @checked($selectedState === 'sale')/>
             <label for="inventory-{{ $inventory->id }}-state-sale" title="Verkaufsgut">
-                <svg class="inventory-icon" aria-hidden="true">
-                    <use href="{{ asset('css/img/company_icons.svg') }}#icon-sale"></use>
-                </svg>
-                <span class="sr-only">Verkaufsgut</span>
+                <x-icon name="stock-sale" class="inventory-icon" />
+                <span class="visually-hidden">Verkaufsgut</span>
             </label>
             <x-currency-input
                 :name="'inventory['.$inventory->id.'][price]'"

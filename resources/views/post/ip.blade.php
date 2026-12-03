@@ -85,8 +85,9 @@
             <h3>IP-Adresse dieses Beitrags</h3>
             <p>{{ $post->ip ?: 'Keine IP-Adresse gespeichert.' }}</p>
 
-            <h3>Weitere IP-Adressen dieses Nutzers</h3>
+            <h3 id="related-addresses">Weitere IP-Adressen dieses Nutzers</h3>
             @if ($authorIps->isNotEmpty())
+            <div class="table-scroll" role="region" aria-labelledby="related-addresses" tabindex="0">
             <table class="ip-table" x-data="sortableIpTable(@js($authorIpRows), 'post_count')">
                 <thead>
                     <tr>
@@ -115,12 +116,14 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
             @else
             <p>Keine weiteren IP-Adressen gefunden.</p>
             @endif
 
-            <h3>Nutzer mit derselben IP-Adresse</h3>
+            <h3 id="related-accounts">Nutzer mit derselben IP-Adresse</h3>
             @if ($sameIpUsers->isNotEmpty())
+            <div class="table-scroll" role="region" aria-labelledby="related-accounts" tabindex="0">
             <table class="ip-table" x-data="sortableIpTable(@js($sameIpUserRows), 'post_count')">
                 <thead>
                     <tr>
@@ -166,6 +169,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
             @else
             <p>Keine Nutzer mit derselben IP-Adresse gefunden.</p>
             @endif

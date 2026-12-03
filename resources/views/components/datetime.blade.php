@@ -1,4 +1,4 @@
-@if ($isCurrent)
+<time datetime="{{ $onlyDate ? $time->toDateString() : $time->toIso8601String() }}">@if ($isCurrent)
 <strong>
 @endif
 {{ $dateString }}{{ $onlyDate ? '' : ',' }}
@@ -7,4 +7,4 @@
 @endif
 @unless ($onlyDate)
 {{ $timeString }}
-@endunless
+@endunless</time>

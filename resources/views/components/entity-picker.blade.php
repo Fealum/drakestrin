@@ -12,7 +12,7 @@
 
 <fieldset {{ $attributes->class(['entity-picker']) }} x-data="entityPicker" x-on:change="filter()" x-on:entity-options-updated="filter()">
     @if($hideLegend)
-    <legend class="sr-only">{{ $legend }}</legend>
+    <legend class="visually-hidden">{{ $legend }}</legend>
     @else
     <legend>{{ $legend }}</legend>
     @endif

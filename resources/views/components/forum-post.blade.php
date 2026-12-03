@@ -4,17 +4,18 @@
     'initial' => null,
     'time' => null,
     'unread' => false,
+    'headingLevel' => 2,
 ])
 
-<div {{ $attributes->class('post') }}>
+<article {{ $attributes->class('post forum-post') }}>
     @if ($character || $initial)
-        <x-avatar :subject="$character" :initial="$initial" size="post" :alt="$character ? null : ''" />
+        <x-avatar :subject="$character" :initial="$initial" size="post" alt="" />
     @endif
 
-    <div class="postuser">
-        <h4>
+    <header class="postuser">
+        <h{{ $headingLevel }} class="post-heading">
             @if ($unread)
-                <span class="option new">(Neu)</span>
+                <x-icon name="new" /><span class="visually-hidden">(Neu)</span>
             @endif
             @if ($character)
                 <a href="{{ route('user.character', $character) }}">{{ $character->name }}</a>
@@ -24,13 +25,13 @@
                 Unbekannter Charakter
             @endif
             @if ($time !== null)
-                <span class="datetime"><x-datetime :time="$time" /></span>
+                <x-datetime :time="$time" />
             @endif
-        </h4>
+        </h{{ $headingLevel }}>
         @isset($actions)
             <p>{{ $actions }}</p>
         @endisset
-    </div>
+    </header>
 
     <div class="postcontent">{{ $slot }}</div>
-</div>
+</article>

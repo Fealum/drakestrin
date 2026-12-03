@@ -1,10 +1,10 @@
 (() => {
-    const area = document.getElementById('company-site-area');
+    const area = document.querySelector('[data-company-sites]');
     if (!area) return;
-    const panels = new Map([...area.querySelectorAll(':scope > section[id]')].map(panel => ['#' + panel.id, panel]));
+    const panels = new Map([...area.querySelectorAll('[data-site-panel]')].map(panel => ['#' + panel.id, panel]));
     if (panels.size < 2) return;
 
-    const tabList = document.getElementById('company-site-tabs');
+    const tabList = area.querySelector('[data-site-tabs]');
     const tabs = tabList ? [...tabList.querySelectorAll('a')] : [];
     const firstSite = panels.keys().next().value;
     const tabFor = new Map(tabs.map(tab => [tab.hash, tab]));

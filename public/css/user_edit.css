@@ -1,7 +1,6 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_inventory.css');
+@import url('_character-form.css') layer(components);
 
+@layer pages {
 #user_avatar {
 	float: left;
 	margin-right: 15px;
@@ -64,4 +63,5 @@ div.edit-avatarselect label img {
 div.edit-avatarselect input[type="radio"]:checked ~ label img {
 	width: 60px;
 	height: 60px;
+}
 }

@@ -71,7 +71,7 @@ form[name="createcharacter"] > fieldset > legend > label {
 }
 
 .background-picker-choice label:has(input:focus-visible) {
-    outline: 2px solid #36731b;
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
 }
 

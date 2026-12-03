@@ -1,6 +1,7 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_options.css');
+@layer pages {
+.js .dictionary-key-search .js-hidden {
+	display: none;
+}
 
 .columns li {
 	list-style: none;
@@ -17,7 +18,8 @@
 }
 
 .dictionary-key-search input[type="search"] {
-	min-width: 18rem;
+	box-sizing: border-box;
+	min-inline-size: min(18rem, 100%);
 	max-width: 100%;
 }
 
@@ -40,4 +42,5 @@
 
 .dictionary-key-result-form button {
 	margin-left: 0.25rem;
+}
 }

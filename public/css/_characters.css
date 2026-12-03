@@ -51,11 +51,23 @@
 }
 
 .entity-picker-option input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.entity-picker-option:has(input:checked) { border-color: #36731b; background: #e9f2e6; }
-.entity-picker-option:has(input:focus-visible) { outline: 2px solid #36731b; outline-offset: 2px; }
+.entity-picker-option:has(input:checked) { border-color: var(--color-link); background: #e9f2e6; }
+.entity-picker-option:has(input:focus-visible) { outline: 2px solid var(--color-link); outline-offset: 2px; }
 .entity-picker-option:hover { border-color: #7b967b; }
 .entity-picker-avatar { width: 2rem; height: 2rem; object-fit: cover; }
 .entity-picker-icon { text-align: center; color: #587658; font-size: 1.25rem; }
 .entity-picker-name { min-width: 0; overflow-wrap: anywhere; }
 .entity-picker-empty { display: block; font-size: 0.9rem; color: #666; margin-top: 0.35rem; }
 .entity-picker .entity-picker-option[hidden] { display: none; }
+
+.character-list-more button {
+	inline-size: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.character-list-more button:focus-visible { outline-offset: -2px; }

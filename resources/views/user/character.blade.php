@@ -4,11 +4,11 @@
     <x-avatar :subject="$character" size="full" />
     @endif
     @if ($character->usertext)
-    <p id="usertext" @class(['usertext_long' => mb_strlen($character->usertext) > 80])>{!! $forumFormatter->render($character->usertext) !!}</p>
+    <div id="usertext" @class(['usertext_long' => mb_strlen($character->usertext) > 80])>{!! $forumFormatter->render($character->usertext) !!}</div>
     @endif
 
-    <ol class="columns">
-        <li><h4>Aktivität</h4>
+    <ul class="columns profile-sections" role="list">
+        <li><h2 class="profile-heading">Aktivität</h2>
             <ol>
                 <li><em>Charakter erstellt:</em> <x-datetime :time="$character->regdate" /></li>
                 @if ($character->user)
@@ -18,11 +18,11 @@
                 <li><em>Beiträge pro Tag:</em> {{ number_format($character->postsPerDay(), 2, ',', '.') }}</li>
             </ol>
         </li>
-        <li><h4>Informationen
+        <li><h2 class="profile-heading">Informationen
             @if ($canEdit)
             <x-icon-action icon="edit" label="editieren" :href="route('user.edit_character', $character)" />
             @endif
-        </h4>
+        </h2>
             <ol>
                 @if ((int) $character->gender > 0)
                 <li><em>Geschlecht:</em> {{ (int) $character->gender === 1 ? 'männlich' : 'weiblich' }}</li>
@@ -46,7 +46,7 @@
             </ol>
         </li>
         @if ($character->territories->isNotEmpty())
-        <li><h4>Lehen</h4>
+        <li><h2 class="profile-heading">Lehen</h2>
             <ol>
                 @foreach ($character->territories as $territory)
                 <li class="territory_info">
@@ -60,7 +60,7 @@
         </li>
         @endif
         @if ($character->inventory->isNotEmpty())
-        <li><h4>Besitz</h4>
+        <li><h2 class="profile-heading">Besitz</h2>
             <ol class="inventory">
                 @foreach ($character->inventory as $inventory)
                 <li><x-inventory-item :inventory="$inventory" /></li>
@@ -68,7 +68,7 @@
             </ol>
         </li>
         @endif
-    </ol>
+    </ul>
 
     @if ($character->companies->isNotEmpty())
     <h3>Betriebe</h3>

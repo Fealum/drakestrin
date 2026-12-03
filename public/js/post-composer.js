@@ -87,8 +87,8 @@ document.addEventListener('alpine:init', () => {
             this.updateTransfers();
             this.scrollListener = () => {
                 const toolbar = this.$refs.form.querySelector('.composer-toolbar');
-                const headerHeight = document.querySelector('body > header')?.getBoundingClientRect().height || 60;
-                toolbar?.classList.toggle('is-stuck', this.$refs.form.querySelector('.composer-elements').getBoundingClientRect().top < headerHeight);
+                const headerHeight = document.querySelector('[data-site-header]')?.getBoundingClientRect().height || 60;
+                toolbar?.classList.toggle('is-stuck', this.$refs.elements.getBoundingClientRect().top < headerHeight);
             };
             window.addEventListener('scroll', this.scrollListener, { passive: true });
             this.unloadListener = (event) => {
@@ -98,8 +98,8 @@ document.addEventListener('alpine:init', () => {
             };
             window.addEventListener('beforeunload', this.unloadListener);
             this.$nextTick(this.scrollListener);
-            this.rememberSelection({ target: this.$refs.form.querySelector('.composer-element-message textarea') });
-            const header = document.querySelector('body > header');
+            this.rememberSelection({ target: this.$refs.form.querySelector('[data-composer-block="message"] textarea') });
+            const header = document.querySelector('[data-site-header]');
             if (header && window.ResizeObserver) {
                 this.headerObserver = new ResizeObserver(() => {
                     this.$refs.form.style.setProperty('--composer-header-height', header.getBoundingClientRect().height + 'px');
@@ -117,11 +117,11 @@ document.addEventListener('alpine:init', () => {
 
         rememberSelection(event) {
             const textarea = event?.target;
-            if (!textarea?.matches('.composer-element-message textarea')) return;
+            if (!textarea?.matches('[data-composer-block="message"] textarea')) return;
             this.activeTextarea = textarea;
             this.selectionStart = textarea.selectionStart;
             this.selectionEnd = textarea.selectionEnd;
-            const context = textarea.closest('.composer-element').dataset;
+            const context = textarea.closest('[data-composer-block]').dataset;
             this.activeScene = context.sceneActive === '1';
             this.activeStoryTime = context.storyTime !== '';
             this.canStartScene = context.canStart === '1';
@@ -177,8 +177,8 @@ document.addEventListener('alpine:init', () => {
 
         changed(event) {
             this.rememberSelection(event);
-            const block = event?.target?.closest('.composer-element');
-            if (block && !block.classList.contains('composer-element-message')) {
+            const block = event?.target?.closest('[data-composer-block]');
+            if (block && block.dataset.composerBlock !== 'message') {
                 block.dataset.previewDirty = 'true';
                 const editor = block.querySelector('details');
                 if (editor) editor.open = true;
@@ -313,7 +313,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         updateControls(controls) {
-            this.$refs.form.querySelectorAll('.composer-element').forEach((block) => {
+            this.$refs.form.querySelectorAll('[data-composer-block]').forEach((block) => {
                 const index = Number(block.dataset.index);
                 block.dataset.markerOptions = (controls.markers[index] || []).join(',');
                 const targets = controls.moves[index] || [];
@@ -339,7 +339,7 @@ document.addEventListener('alpine:init', () => {
             spinner.setAttribute('aria-hidden', 'true');
             feedback.append(spinner);
             const undo = [];
-            const blocks = [...this.$refs.form.querySelectorAll('.composer-element')];
+            const blocks = [...this.$refs.form.querySelectorAll('[data-composer-block]')];
             if (insertion) {
                 const textarea = insertion.textarea;
                 const preview = document.createElement('div');
@@ -388,9 +388,9 @@ document.addEventListener('alpine:init', () => {
                 }
             } else {
                 feedback.append(document.createTextNode('Wird verarbeitet ...'));
-                (button?.closest('.composer-element') || this.$refs.form.querySelector('.composer-submit')).append(feedback);
+                (button?.closest('[data-composer-block]') || this.$refs.submit).append(feedback);
             }
-            const errorAnchor = insertion?.textarea.closest('.composer-element') || button?.closest('.composer-element') || this.$refs.form.querySelector('.composer-submit');
+            const errorAnchor = insertion?.textarea.closest('[data-composer-block]') || button?.closest('[data-composer-block]') || this.$refs.submit;
             return { restore(failed) {
                 undo.reverse().forEach((restore) => restore());
                 feedback.remove();
@@ -415,7 +415,7 @@ document.addEventListener('alpine:init', () => {
             this.status = this.conflict
                 ? 'Ein neuerer Entwurf wurde andernorts gespeichert. Deine Eingaben wurden nicht überschrieben.'
                 : 'Bitte überprüfe die angezeigten Fehler.';
-            this.$refs.form.querySelectorAll('.composer-element-editor').forEach((editor) => editor.open = true);
+            this.$refs.form.querySelectorAll('[data-composer-editor]').forEach((editor) => editor.open = true);
             requestAnimationFrame(() => {
                 const feedback = document.querySelector('#composer-feedback');
                 feedback?.setAttribute('tabindex', '-1');
@@ -435,8 +435,8 @@ document.addEventListener('alpine:init', () => {
             )
                 return;
             const elements = event.target.matches('[name="character"]')
-                ? this.$refs.form.querySelectorAll('.composer-element-transfer')
-                : [event.target.closest('.composer-element-transfer')];
+                ? this.$refs.form.querySelectorAll('[data-composer-block="transfer"]')
+                : [event.target.closest('[data-composer-block="transfer"]')];
             elements.forEach((element) => {
                 element
                     .querySelectorAll(
@@ -451,7 +451,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         leftBlock(event) {
-            const block = event.target.closest('.composer-element-transfer');
+            const block = event.target.closest('[data-composer-block="transfer"]');
             const destination = event.relatedTarget;
             // Label clicks and hidden radio updates can clear focus without leaving the editor.
             if (!block || !destination || destination === document.body || destination === document.documentElement
@@ -506,12 +506,11 @@ document.addEventListener('alpine:init', () => {
             const name = selected.value === 'new'
                 ? form.querySelector('[name="newcharname"]')?.value.trim() || 'Neuer Charakter'
                 : selected.dataset.name;
-            const avatar = form.querySelector('.composer-author-portrait');
+            const avatar = form.querySelector('[data-composer-portrait]');
             if (avatar) {
                 avatar.src = selected.dataset.avatar;
-                avatar.alt = name;
             }
-            form.querySelector('.composer-author-name').textContent = name;
+            form.querySelector('[data-composer-author]').textContent = name;
             form.querySelectorAll('[data-current-character]').forEach((radio) => {
                 const option = radio.closest('.entity-picker-option');
                 option.dataset.search = name;
@@ -524,7 +523,7 @@ document.addEventListener('alpine:init', () => {
             const character = form.querySelector(
                 '[name="character"]:checked',
             )?.value;
-            form.querySelectorAll('.composer-element-transfer').forEach(
+            form.querySelectorAll('[data-composer-block="transfer"]').forEach(
                 (element) => {
                     const sources = element.querySelectorAll('.composer-transfer-source');
                     const recipients = element.querySelectorAll('.composer-transfer-recipient');

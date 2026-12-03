@@ -1,5 +1,4 @@
 <x-main-layout :title="'»'.$character->name.'« bearbeiten'" alt-title="Charakter bearbeiten" css="user_edit">
-    <x-slot:moreCss><link rel="stylesheet" href="{{ asset('css/_character-form.css') }}"></x-slot:moreCss>
     <form name="editcharacter" action="{{ route('user.edit_character', $character) }}" method="post" enctype="multipart/form-data">
         @csrf
 

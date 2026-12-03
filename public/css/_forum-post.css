@@ -1,65 +1,74 @@
-main .postuser > h4 {
+main .postuser > :is(.post-heading, h4) {
 	margin: 0;
 	padding: 0;
 	color: black;
 }
 
 main .post-author {
-	color: #36731b;
+	color: var(--color-link);
 }
 
-main > div.post {
+main > :is(.forum-post, .composer, div.post) {
 	min-height: 60px;
 	position: relative;
 }
 
-main > div.post > div.postuser {
+main > :is(.forum-post, .composer, div.post) > .postuser {
 	overflow: auto;
 	display: flex;
 	justify-content: space-between;
 }
 
-main > div.post + div.post {
+main > :is(.forum-post, .composer, div.post) + :is(.forum-post, .composer, div.post) {
 	border-top: 1px solid #aaa;
 	padding-top: 5px;
 	margin-top: 5px;
 	clear: both;
 }
 
-main > div.post > img {
+main > :is(.forum-post, .composer, div.post) > img {
 	position: absolute;
 	height: 60px;
 	width: 60px;
 }
 
-main div.post > div > h4 {
+main :is(.forum-post, .composer, div.post) > .postuser > :is(.post-heading, h4) {
 	float: left;
 	margin-left: 65px;
 }
 
-main div.post div.postuser p {
+main :is(.forum-post, .composer, div.post) .postuser p {
 	display: flex;
 }
 
-main div.post > .postcontent, main div.post > form {
+main :is(.forum-post, .composer, div.post) > .postcontent, main :is(.forum-post, .composer, div.post) > form {
 	margin-left: 65px;
 	display: block;
 }
 
 @media (max-width: 48rem) {
-	main > div.post > img {
+	main > :is(.forum-post, .composer, div.post) > img {
 		width: 36px;
 		height: 36px;
 	}
-	main > div.post > .postuser {
+	main > :is(.forum-post, .composer, div.post) > .postuser {
 		min-height: 36px;
 		align-items: center;
 	}
-	main div.post > .postuser > h4,
-	main div.post > .postcontent {
+	main :is(.forum-post, .composer, div.post) > .postuser > :is(.post-heading, h4),
+	main :is(.forum-post, .composer, div.post) > .postcontent {
 		margin-left: 0;
 	}
-	main div.post > img + .postuser > h4 {
+	main :is(.forum-post, .composer, div.post) > img + .postuser > :is(.post-heading, h4) {
 		margin-left: 44px;
 	}
+}
+
+.forum-post .postcontent {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.forum-post .postcontent pre {
+	overflow-wrap: normal;
 }

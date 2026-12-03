@@ -1,8 +1,4 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_inventory.css');
-@import url('_options.css');
-
+@layer pages {
 .company-freight summary {
     cursor: pointer;
     color: var(--control-green);
@@ -527,7 +523,7 @@
 	width: 15px;
 	height: 15px;
 	flex: 0 0 15px;
-	fill: #36731b;
+	fill: var(--color-link);
 }
 
 .company-inventory-column > p {
@@ -568,4 +564,5 @@
 	.company-inventory-columns {
 		grid-template-columns: 1fr;
 	}
+}
 }

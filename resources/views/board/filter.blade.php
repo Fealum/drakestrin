@@ -48,13 +48,14 @@
         </script>
     </x-slot:js>
 
+    <div class="forum-index">
         <form id="filter" role="search" aria-label="Themen suchen" method="post" action="{{ route('board.setfilter') }}">
             @csrf
             <label for="board-search-title">Thementitel</label>
             <input id="board-search-title" type="search" name="title" value="{{ $filters['title'] }}">
             <label for="board-search-message">Beitragstext</label>
             <input id="board-search-message" type="search" name="message" value="{{ $filters['message'] }}">
-            <button type="submit" class="button">Suchen</button>
+            <x-button type="submit">Suchen</x-button>
             @guest
                 <a href="{{ route('register') }}">Mitspielen</a>
             @endguest
@@ -144,17 +145,18 @@
                 @csrf
                 <x-button type="submit" icon="check">alle Themen gelesen</x-button>
             </form>
-            <a href="{{ route('thread.create') }}" class="fa-comments">neues Thema</a>
+            <a href="{{ route('thread.create') }}" class="button"><x-icon name="comments" /> neues Thema</a>
         </header>
         @endif
 
         @if ($threads->isNotEmpty())
         <p>{{ number_format($threads->total(), 0, ',', '.') }} {{ $threads->total() === 1 ? 'Ergebnis' : 'Ergebnisse' }}</p>
-        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
+        @include('board._pagination', ['paginator' => $threads, 'label' => 'Themenseiten oberhalb der Liste', 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
         @include('board._thread-list', ['threads' => $threads, 'unreadThreadIds' => $unreadThreadIds, 'firstUnreadPosts' => $firstUnreadPosts])
-        @include('board._pagination', ['paginator' => $threads, 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
+        @include('board._pagination', ['paginator' => $threads, 'label' => 'Themenseiten unterhalb der Liste', 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
         @else
         <p>Keine Themen gefunden!</p>
         @endif
     </section>
+    </div>
 </x-main-layout>

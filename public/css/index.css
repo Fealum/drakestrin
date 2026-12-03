@@ -1,6 +1,4 @@
-@charset "utf-8";
-@import url('_.css');
-
+@layer pages {
 #index-introduction {
 	padding-top: 1em;
 	clear: both;
@@ -9,7 +7,7 @@
 #index-introduction::first-letter {
 	font: 4em/1em Dearest;
 	margin-top: -0.04em;
-	color: #36731B;
+	color: var(--color-link);
 	float: left;
 	padding: 0em 0.05em 0em 0;
 }
@@ -24,7 +22,7 @@
 
 #index-highlights > section {
 	padding: 1.25rem;
-	background: #e7e7e7;
+	background: var(--color-muted-surface);
 	font: 1em/1.875em Linux Biolinum;
 }
 
@@ -69,4 +67,5 @@
 #index-article p {
 	line-height: 1.45;
 	overflow-wrap: anywhere;
+}
 }

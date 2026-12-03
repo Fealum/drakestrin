@@ -24,6 +24,6 @@
         @if($canCreatePoll)<x-button variant="plain" title="Umfrage einfügen" aria-label="Umfrage einfügen" x-bind:disabled="!markerAllowed('poll') || busy" x-on:click="insertMarker('poll')"><x-icon name="bar-chart" /></x-button>@endif
         @if($canSetScene || $canEndScene)<x-button variant="plain" title="Szene einfügen" aria-label="Szene einfügen" x-bind:disabled="!markerAllowed('scene') || busy" x-on:click="insertMarker('scene')"><x-icon name="map-marker" /></x-button>@endif
     </span>
-    <span class="composer-toolbar-status" role="status"><span class="composer-spinner" x-show="busy" aria-hidden="true"></span><span class="sr-only" x-show="busy">Wird verarbeitet ...</span></span>
+    <span class="composer-toolbar-status" role="status"><span class="composer-spinner" x-show="busy" aria-hidden="true"></span><span class="visually-hidden" x-show="busy">Wird verarbeitet ...</span></span>
     @endif
 </div>

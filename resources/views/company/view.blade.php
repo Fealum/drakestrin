@@ -2,8 +2,9 @@
     @push('scripts')
     <script defer src="{{ asset('js/company-site-navigation.js') }}"></script>
     @endpush
-    <x-slot:moreCss>
+    @push('styles')
         <style>
+            @layer pages {
             @foreach ($company->sites as $site)
             #company-site-area:not([data-site-navigation-enhanced]):has(> #site-{{ $site->id }}:target) #company-site-tabs a[href="#site-{{ $site->id }}"],
             @endforeach
@@ -11,8 +12,9 @@
             #company-site-area:not([data-site-navigation-enhanced], :has(> section:target)) #company-site-tabs li:first-child > a {
                 --site-tab-accent: var(--control-green);
             }
+            }
         </style>
-    </x-slot:moreCss>
+    @endpush
     @if ($canEdit)
     <x-slot:headingActions>
         <x-icon-action icon="edit" label="Betrieb bearbeiten" :href="route('company.edit', $company)" />
@@ -28,7 +30,8 @@
     <p id="company-introduction">{{ $company->description }}</p>
     @endif
 
-    <section id="company-people" aria-label="Betriebsleitung">
+    <section id="company-people" aria-labelledby="company-people-heading">
+    <h2 id="company-people-heading" class="visually-hidden">Betriebsleitung</h2>
     <section class="company-people" aria-labelledby="company-owners-heading">
         <header>
             <h3 id="company-owners-heading">Eigentümer</h3>
@@ -100,9 +103,10 @@
     </section>
     </section>
 
-    <section id="company-site-area" aria-label="Standorte">
+    <section id="company-site-area" aria-labelledby="company-sites-heading" data-company-sites>
+    <h2 id="company-sites-heading" class="visually-hidden">Standorte</h2>
     @if ($company->sites->count() > 1)
-    <ul id="company-site-tabs" aria-label="Standorte">
+    <ul id="company-site-tabs" aria-label="Standorte" data-site-tabs>
         @foreach ($company->sites as $site)
         <li><a href="#site-{{ $site->id }}">
             {{ $site->name }}
@@ -121,7 +125,7 @@
         @include('company._site', ['site' => $site])
         @endforeach
         @if ($canManage)
-        <section id="company-add-site" aria-labelledby="company-add-site-heading">
+        <section id="company-add-site" aria-labelledby="company-add-site-heading" data-site-panel>
             <h3 id="company-add-site-heading">Weiteren Standort anlegen</h3>
             <form action="{{ route('company.site.store', $company) }}" method="post">
                 @csrf

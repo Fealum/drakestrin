@@ -1,7 +1,15 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_options.css');
+@layer pages {
+.encyclopedia-article {
+	padding-block-start: .5rem;
+}
+
+.encyclopedia-subpages h2 {
+	margin: 0;
+	padding-block-start: 1rem;
+	font: italic 1.25rem/1.875rem var(--font-reading);
+}
 
 .stub {
 	opacity: 0.5;
+}
 }

@@ -1,23 +1,23 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_options.css');
-
+@layer pages {
 [x-cloak] {
 	display: none !important;
 }
 
+.forum-index {
+	display: grid;
+	grid-template-columns: minmax(0, 330px) minmax(0, 630px);
+}
+
 #filter {
-	float: left;
-	width: 100%;
-	max-width: 300px;
-	padding-right: 30px;
+	min-inline-size: 0;
+	padding-inline-end: 30px;
 	margin-block: .5rem 1rem;
 	font: 0.75em/1.25em Linux Biolinum;
 }
 
 #filter input {
 	width: calc(100% - 10px);
-	background: #e7e7e7;
+	background: var(--color-muted-surface);
 	border: none;
 	padding: 0 5px;
 	margin: 5px 0;
@@ -73,8 +73,8 @@
 }
 
 #filter #scope input:checked + label {
-	border-color: #36731B;
-	color: #36731B;
+	border-color: var(--color-link);
+	color: var(--color-link);
 }
 
 #filter .contrexp {
@@ -98,7 +98,7 @@
 }
 
 #filter a.contrexp:hover {
-	color: #36731B;
+	color: var(--color-link);
 	background: none;
 }
 
@@ -120,12 +120,12 @@
 
 #filter #scope input:focus-visible + label,
 #filter input[type="checkbox"]:focus-visible ~ label {
-	outline: 2px solid #36731b;
+	outline: 2px solid var(--color-link);
 	outline-offset: 2px;
 }
 
 #filter input[type=checkbox] ~ label:hover {
-	background: #e7e7e7;
+	background: var(--color-muted-surface);
 }
 
 #filter input[type=checkbox]:checked ~ label {
@@ -179,7 +179,7 @@
 
 #filter .person-filter-selected a:hover,
 #filter .person-filter-search a:hover {
-	background: #D7EBD7;
+	background: var(--color-link-hover);
 }
 
 #filter .person-filter img {
@@ -261,7 +261,7 @@ li.token-input-token {
 }
 
 li.token-input-token:hover {
-	background: #D7EBD7;
+	background: var(--color-link-hover);
 }
 
 li.token-input-token p {
@@ -293,7 +293,7 @@ li.token-input-selected-token span {
 }
 
 ul.token-input-list li.token-input-input-token {
-	background: #E7E7E7;
+	background: var(--color-muted-surface);
 	padding: 0 5px;
 	margin-top: 5px;
 	margin-bottom: 15px;
@@ -358,19 +358,13 @@ div.token-input-dropdown ul li.token-input-selected-dropdown-item {
     background-color: #d0efa0;
 }
 
-#threads {
-	float: left;
-	width: 100%;
-	max-width: 630px;
+@media (max-width: 60em) {
+	.forum-index { grid-template-columns: minmax(0, 1fr); }
+	#filter { padding-inline-end: 0; }
 }
 
 @media (max-width: 48rem) {
-	#filter,
-	#threads {
-		float: none;
-		max-width: none;
-		padding-right: 0;
-	}
+	.forum-index { display: block; }
 }
 
 #threads > header {
@@ -381,108 +375,75 @@ div.token-input-dropdown ul li.token-input-selected-dropdown-item {
 	flex-wrap: wrap;
 }
 
-#threads > header a {
-	font: 0.875em/1.25em Linux Biolinum, FontAwesome, Sans-Serif;
-	display: inline-block;
-	padding: 0.3em;
-	border-radius: 0.4em;
-	border: 2px solid #777;
-	background: white;
-	color: #777;
-	cursor: pointer;
-	box-sizing: content-box;
-	height: 20px;
-	transition: background-color .5s;
-}
-
-#threads > header a {
-	border: 2px solid #36731B;
-	color: #36731B;
-}
-
-#threads > header a:hover,
-#threads > header a:active,
-#threads > header a:focus {
-	background: #36731B;
-	color: white;
-}
-
-#threads > header a:before {
-	padding-right: 0.5em;
-}
-
-#threads ol {
+.topic-list {
 	list-style-type: none;
 	padding:0px;
 	margin:0px;
 }
 
-#threads ol > li {
+.topic-list > li {
 	width: 100%;
 	clear: both;
 }
 
-#threads ol > li + li {
+.topic-list > li + li {
 	margin-top: 5px;
 	border-top: 1px solid #aaa;
 }
 
-#threads ol h4 {
-	margin: 0px;
-	padding: 0px;
-}
-
-#threads ol p {
+.topic-list p {
 	clear: none;
 	padding-top: 0px;
 	padding-bottom: 10px;
 	line-height: 15px;
 }
 
-#threads ol p img {
+.topic-list p img {
 	height: 30px;
 	width: 30px;
 	position: absolute;
 	top: 0px;
 }
 
-#threads ol p:nth-child(2) {
+.topic-author {
 	float: left;
 	padding-left: 40px;
 }
 
-#threads ol p:nth-child(2) img {
+.topic-author img {
 	left: 0px;
 }
 
-#threads ol p:nth-child(3) {
+.topic-activity {
 	float: right;
 	text-align: right;
 	padding-right: 40px;
 }
 
-#threads ol p:nth-child(3) img {
+.topic-activity img {
 	right: 0px;
 }
 
-#threads h4 {
+.topic-title {
+	margin: 0;
+	font: bold 1em/1.875 var(--font-reading);
 	display: flex;
 	align-items: center;
 }
 
-#threads h4 a.new {
+.topic-title .icon-action {
 	display: inline-block;
 	margin-right: 5px;
 }
 
-#threads h4 a:not(.new) {
+.topic-title a:not(.icon-action) {
 	display: inline-block;
 	width: 100%;
 	padding: 5px 0px;
 	line-height: 20px;
 }
 
-#threads h4 a span.important {
+.topic-title a span.important {
 	color: #fff;
 	background: #93C27F;
 	font: 0.75em Linux Biolinum;
@@ -493,11 +454,12 @@ div.token-input-dropdown ul li.token-input-selected-dropdown-item {
 	margin-right: 0.5em;
 }
 
-#threads h4 a:not(.new):hover {
+.topic-title a:not(.icon-action):hover {
 	background: none;
 	text-decoration: underline;
 }
 
-#threads h4 a:hover span.important {
-	background: #36731B;
+.topic-title a:hover span.important {
+	background: var(--color-link);
+}
 }

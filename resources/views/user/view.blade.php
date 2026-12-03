@@ -1,44 +1,15 @@
 <x-main-layout :title="$user->name" css="user_id">
-    <x-slot:js>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const list = document.querySelector('main ol#user_characters');
-
-                if (!list) {
-                    return;
-                }
-
-                const children = Array.from(list.querySelectorAll(':scope > li:not(#createchar)'));
-
-                if (children.length <= 7) {
-                    return;
-                }
-
-                children.slice(6).forEach(function (child) {
-                    child.hidden = true;
-                });
-
-                const more = document.createElement('li');
-                more.id = 'morecharacters';
-                more.className = 'fa-chevron-down';
-                more.addEventListener('click', function () {
-                    children.slice(6).forEach(function (child) {
-                        child.hidden = false;
-                    });
-                    more.remove();
-                });
-                list.appendChild(more);
-            });
-        </script>
-    </x-slot:js>
+    @push('scripts')
+    <script defer src="{{ asset('js/character-list.js') }}"></script>
+    @endpush
 
     <x-avatar :subject="$user" size="full" />
     @if ($user->usertext)
     <p id="usertext" @class(['usertext_long' => mb_strlen($user->usertext) > 80])>{!! nl2br(e($user->usertext)) !!}</p>
     @endif
 
-    <ol class="columns">
-        <li><h4>Aktivität</h4>
+    <ul class="columns profile-sections" role="list">
+        <li><h2 class="profile-heading">Aktivität</h2>
             <ol>
                 <li><em>Mitglied seit:</em> <x-datetime :time="$user->regdate" /></li>
                 <li><em>Letzter Besuch:</em> <x-datetime :time="$user->lastvisit" /></li>
@@ -47,7 +18,7 @@
             </ol>
         </li>
         @if ($user->groups->isNotEmpty())
-        <li><h4>Gruppen</h4>
+        <li><h2 class="profile-heading">Gruppen</h2>
             <ol>
                 @foreach ($user->groups as $group)
                 <li><a href="{{ route('group.view', $group) }}">{{ $group->name }}</a></li>
@@ -55,28 +26,30 @@
             </ol>
         </li>
         @endif
-        <li><h4>Charaktere</h4>
+        <li><h2 class="profile-heading">Charaktere</h2>
             @if ($user->characters->isNotEmpty() || $canCreateCharacter)
-            <ol id="user_characters">
+            <ul id="user_characters" role="list" data-character-list>
                 @foreach ($user->characters as $character)
                     @include('user._character-list-item', ['character' => $character])
                 @endforeach
                 @if ($canCreateCharacter)
                 <li id="createchar">
                     <form name="createcharacter" action="{{ route('user.create_character', $user) }}" method="post">
-                        <p class="small"><img src="{{ asset('css/img/newchar.png') }}" alt=""><input type="text" name="name" maxlength="85" placeholder="Neuer Charakter" required><input type="submit" value="erstellen" name="submit"></p>
+                        @csrf
+                        <p class="small"><img src="{{ asset('css/img/newchar.png') }}" alt=""><label for="profile-character-name" class="visually-hidden">Neuer Charakter</label><input id="profile-character-name" type="text" name="name" maxlength="85" placeholder="Neuer Charakter" required><input type="submit" value="erstellen" name="submit"></p>
                         <p class="small">&nbsp;</p>
                     </form>
                 </li>
                 @endif
-            </ol>
+                @include('user._show-characters')
+            </ul>
             @endif
         </li>
-        <li><h4>Informationen
+        <li><h2 class="profile-heading">Informationen
             @if ($canEdit)
             <x-icon-action icon="edit" label="editieren" :href="route('user.edit', $user)" />
             @endif
-        </h4>
+        </h2>
             <ol>
                 @if ((int) $user->gender > 0)
                 <li><em>Geschlecht:</em> {{ match ((int) $user->gender) { 1 => 'männlich', 2 => 'weiblich', default => 'anderes' } }}</li>
@@ -96,11 +69,11 @@
             </ol>
         </li>
         @if ($user->contacts->isNotEmpty() || $canEdit || auth()->check())
-        <li><h4>Kontakt
+        <li><h2 class="profile-heading">Kontakt
             @if ($canEdit)
             <x-icon-action icon="create" label="neue Kontaktmöglichkeit hinzufügen" :href="route('user.create_contact', $user)" />
             @endif
-        </h4>
+        </h2>
             @if ($user->contacts->isNotEmpty() || auth()->check())
             <ol>
                 @auth
@@ -126,5 +99,5 @@
             @endif
         </li>
         @endif
-    </ol>
+    </ul>
 </x-main-layout>

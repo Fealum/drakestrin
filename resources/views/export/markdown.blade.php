@@ -9,6 +9,7 @@
     </form>
 
     @if ($exports)
+    <div class="table-scroll" role="region" aria-label="Fertige Markdown-Exporte" tabindex="0">
     <table>
         <thead>
             <tr>
@@ -36,6 +37,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
     @else
     <p>Keine fertigen Markdown-Exporte gefunden.</p>
     @endif

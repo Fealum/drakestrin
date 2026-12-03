@@ -1,33 +1,9 @@
 <x-main-layout title="Mitglieder" css="user">
-    <x-slot:js>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                document.querySelectorAll('main ol.users ol').forEach(function (list) {
-                    const children = Array.from(list.children);
+    @push('scripts')
+    <script defer src="{{ asset('js/character-list.js') }}"></script>
+    @endpush
 
-                    if (children.length <= 7) {
-                        return;
-                    }
-
-                    children.slice(6).forEach(function (child) {
-                        child.hidden = true;
-                    });
-
-                    const more = document.createElement('li');
-                    more.className = 'morecharacters fa-chevron-down';
-                    more.addEventListener('click', function () {
-                        children.slice(6).forEach(function (child) {
-                            child.hidden = false;
-                        });
-                        more.remove();
-                    });
-                    list.appendChild(more);
-                });
-            });
-        </script>
-    </x-slot:js>
-
-    <h3>Sortieren</h3>
+    <h2 class="section-heading">Sortieren</h2>
     <p>Nach:
         <a href="{{ route('user.viewall', ['order' => 'name,a']) }}">Namen</a> <a href="{{ route('user.viewall', ['order' => 'name,d']) }}">&nbsp;&darr;&nbsp;</a>,
         <a href="{{ route('user.viewall', ['order' => 'regdate,a']) }}">Registrierungsdatum</a> <a href="{{ route('user.viewall', ['order' => 'regdate,d']) }}">&nbsp;&darr;&nbsp;</a>,
@@ -36,7 +12,7 @@
         <a href="{{ route('user.viewall', ['order' => 'postsperday,a;name,a']) }}">Beiträgen pro Tag</a> <a href="{{ route('user.viewall', ['order' => 'postsperday,d;name,d']) }}">&nbsp;&darr;&nbsp;</a>.
     </p>
 
-    <h3>Ergebnisse</h3>
+    <h2 class="section-heading">Ergebnisse</h2>
     @include('board._pagination', ['paginator' => $users, 'baseUrl' => route('user.viewall', ['order' => $order])])
     <ol class="users">
         @foreach ($users as $user)
@@ -44,7 +20,7 @@
             <div>
                 <p>
                     <a href="{{ route('user.view', $user) }}">
-                        <x-avatar :subject="$user" size="post" />
+                        <x-avatar :subject="$user" size="post" alt="" />
                         {{ $user->name }}
                     </a>
                 </p>
@@ -56,10 +32,11 @@
                 <p class="small">Letzter Besuch: <x-datetime :time="$user->lastvisit" /></p>
             </div>
             @if ($user->characters->isNotEmpty())
-            <ol>
+            <ol data-character-list role="list">
                 @foreach ($user->characters as $character)
                     @include('user._character-list-item', ['character' => $character])
                 @endforeach
+                @include('user._show-characters')
             </ol>
             @endif
         </li>

@@ -881,7 +881,8 @@ class ForumModelTest extends TestCase
 
         $filterResponse->assertOk();
         $filterResponse->assertSee('<form id="filter" role="search"', false);
-        $filterResponse->assertSee('<nav class="pagination" aria-label="Seiten">', false);
+        $filterResponse->assertSee('<nav class="pagination" aria-label="Themenseiten oberhalb der Liste">', false);
+        $filterResponse->assertSee('<nav class="pagination" aria-label="Themenseiten unterhalb der Liste">', false);
         $filterResponse->assertSee('<em aria-current="page">1</em>', false);
         $filterResponse->assertSee('Forum');
         $filterResponse->assertSee($this->prefix.'_thread');
@@ -893,7 +894,7 @@ class ForumModelTest extends TestCase
         $filterResponse->assertSee("classList.remove('fa-toggle-down', 'fa-toggle-right')", false);
         $filterResponse->assertSee('loading = true', false);
         $filterResponse->assertSee('verkürzen');
-        $filterResponse->assertSee('(Neu)');
+        $filterResponse->assertSee('Zum ersten ungelesenen Beitrag');
         $filterResponse->assertSee('/board/filter/date_last:1d/2', false);
         $filterResponse->assertDontSee('?page=2', false);
 
@@ -906,7 +907,7 @@ class ForumModelTest extends TestCase
         $boardResponse->assertOk();
         $boardResponse->assertSee($this->prefix.'_child');
         $boardResponse->assertSee($this->prefix.'_thread');
-        $boardResponse->assertSee('(Neu)');
+        $boardResponse->assertSee('Zum ersten ungelesenen Beitrag');
         $boardResponse->assertSee('/board/filter/board:'.$this->childBoardId.'/2', false);
         $boardResponse->assertDontSee('?page=2', false);
 
@@ -919,6 +920,8 @@ class ForumModelTest extends TestCase
         $threadResponse->assertSee('js/htmx.min.js', false);
         $threadResponse->assertSee('js/alpine.min.js', false);
         $threadResponse->assertSee('/thread/view/'.$this->threadId.'/2', false);
+        $threadResponse->assertSee('<nav class="pagination" aria-label="Beitragsseiten oberhalb des Themas">', false);
+        $this->assertMatchesRegularExpression('/<article\b[^>]*\bid="post'.$this->postId.'"/', $threadResponse->getContent());
         $threadResponse->assertSee('/thread/edit/'.$this->threadId, false);
         $threadResponse->assertSee('/thread/delete/'.$this->threadId, false);
         $threadResponse->assertSee('/post/edit/'.$this->postId, false);
@@ -3411,7 +3414,7 @@ class ForumModelTest extends TestCase
             'version' => 1, 'character' => $this->secondCharacterId, 'intent' => 'save',
             'elements' => $draft->payload,
         ], ['HX-Request' => 'true'])->assertOk()
-            ->assertSee('<h4 class="composer-author-name">'.e(Character::findOrFail($this->secondCharacterId)->name).'</h4>', false)
+            ->assertSee('<h4 class="composer-author-name" data-composer-author>'.e(Character::findOrFail($this->secondCharacterId)->name).'</h4>', false)
             ->assertSee('Bleibt beim Charakterwechsel erhalten');
         $this->assertSame($this->secondCharacterId, $draft->fresh()->character_id);
         $this->assertSame('Bleibt beim Charakterwechsel erhalten', $draft->fresh()->payload[0]['message']);

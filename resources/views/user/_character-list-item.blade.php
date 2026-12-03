@@ -1,7 +1,7 @@
-<li>
+<li data-character>
     <p class="small">
         <a href="{{ route('user.character', $character) }}">
-            <x-avatar :subject="$character" size="list" />
+            <x-avatar :subject="$character" size="list" alt="" />
             {{ $character->name }}
         </a>
     </p>

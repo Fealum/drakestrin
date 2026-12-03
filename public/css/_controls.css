@@ -1,35 +1,42 @@
-@charset "utf-8";
+.columns {
+	display: block;
+	column-width: 210px;
+	-moz-column-width: 210px;
+	-webkit-column-width: 210px;
+	column-rule: 1px solid #aaa;
+	-moz-column-rule: 1px solid #aaa;
+	-webkit-column-rule: 1px solid #aaa;
+	padding: 0px;
+}
 
-:root {
-	--control-green: #36731b;
-	--control-green-dark: #285b14;
-	--control-green-light: #bcddbc;
-	--control-surface: #fff;
-	--control-surface-hover: #e7f1e3;
-	--control-danger: var(--color-red);
-	--control-new: #ff6600;
-	--control-disabled: #e2e2e2;
-	--control-disabled-text: #666;
-	--control-border-width: 1px;
-	--control-radius: 0.2rem;
-	--control-focus-width: 2px;
-	--control-focus-offset: 2px;
-	--control-gap: 0.5rem;
-	--control-space: 1rem;
-	--button-min-height: 2rem;
-	--button-padding-block: 0.35rem;
-	--button-padding-inline: 0.75rem;
-	--button-font: 0.9rem/1.2rem "Linux Biolinum", sans-serif;
-	--toolbar-control-size: 2em;
-	--toolbar-padding-block: 0.2em;
-	--toolbar-padding-inline: 0.45em;
-	--toolbar-border: #bbb;
-	--toolbar-surface: #e7e7e7;
-	--toolbar-surface-hover: #d7ebd7;
-	--toolbar-text: #333;
-	--icon-size: 15px;
-	--icon-action-size: var(--icon-size);
-	--icon-transition-duration: 0.5s;
+.notice {
+	padding: 0.5em;
+	margin: 0.5em;
+	border: 3px solid var(--color-red);
+	background: #fff;
+}
+
+.notice_success {
+	padding: 0.5em;
+	margin: 0.5em;
+	border: 3px solid #46C72C;
+	background: #8BE879;
+}
+
+.pagination {
+	clear: both;
+	width: 100%;
+	text-align: center;
+	font-size: 1.2em;
+	padding: 5px 0em;
+	margin: 5px 0em;
+	border: 1px solid #aaa;
+	border-width: 1px 0px;
+}
+
+.pagination a,.pagination em {
+	display: inline-block;
+	padding: 0em 0.5em;
 }
 
 .button,
@@ -54,7 +61,7 @@ main input[type="reset"] {
 main input[type="submit"]:hover:not(:disabled),
 main input[type="reset"]:hover:not(:disabled) { background: var(--control-surface-hover); }
 .button--primary { background: var(--control-green); color: var(--control-surface); }
-.button--primary:hover:not(:disabled) { background: var(--control-green-dark); }
+.button--primary:is(:hover:not(:disabled), :focus-visible) { background: var(--control-green-dark); }
 .button:disabled,
 main input[type="submit"]:disabled,
 main input[type="reset"]:disabled {

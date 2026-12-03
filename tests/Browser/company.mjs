@@ -230,7 +230,7 @@ try {
             const workerColumns = await mainSite.locator('.company-worker-groups > :is(div, section)').all();
             assert.equal(overviewColumns.length, 2);
             assert.equal(workerColumns.length, 3);
-            assert.deepEqual(await workerColumns[0].locator('h5').allTextContents(), ['Schreiber', 'Lieferanten']);
+            assert.deepEqual(await workerColumns[0].locator('h5').allTextContents(), ['Schreiber', 'Fuhrleute']);
             for (const columns of [overviewColumns, workerColumns]) {
                 for (let index = 1; index < columns.length; index++) {
                     const previous = await columns[index - 1].boundingBox();

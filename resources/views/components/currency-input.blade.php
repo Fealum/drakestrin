@@ -16,17 +16,17 @@
 <span class="currency-input">
     <input id="{{ $idPrefix }}-til" name="{{ $name }}[til]" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" value="{{ $displayValue($values['til']) }}">
     <label for="{{ $idPrefix }}-til">
-        <span class="sr-only">Til</span>
+        <span class="visually-hidden">Til</span>
         <span aria-hidden="true">tl</span>
     </label>
     <input id="{{ $idPrefix }}-tuk" name="{{ $name }}[tuk]" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" value="{{ $displayValue($values['tuk']) }}">
     <label for="{{ $idPrefix }}-tuk">
-        <span class="sr-only">Tuk</span>
+        <span class="visually-hidden">Tuk</span>
         <span aria-hidden="true">tk</span>
     </label>
     <input id="{{ $idPrefix }}-ten" name="{{ $name }}[ten]" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" value="{{ $displayValue($values['ten']) }}">
     <label for="{{ $idPrefix }}-ten">
-        <span class="sr-only">Ten</span>
+        <span class="visually-hidden">Ten</span>
         <span aria-hidden="true">tn</span>
     </label>
 </span>

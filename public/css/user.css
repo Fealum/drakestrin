@@ -1,6 +1,4 @@
-@charset "utf-8";
-@import url('_.css');
-
+@layer pages {
 main ol.users, main ol.users ol {
 	list-style-type: none;
 	padding:0px;
@@ -32,7 +30,7 @@ main ol.users ol {
 }
 
 main ol.users li {
-	min-width:345px;
+	min-inline-size: min(100%, 345px);
 	width: 100%;
 	display: block;
 	padding-bottom: 5px;
@@ -83,14 +81,14 @@ main ol.users ol p {
 	margin-left: 35px;
 }
 
-main ol.users ol li.morecharacters {
+main ol.users ol li.character-list-more {
 	position: absolute;
 	bottom: 0;
 	background: #ddd;
 	background: linear-gradient(to bottom, rgba(255,255,255,0) 0%,rgba(255,255,255,1) 50%,rgba(255,255,255,1) 100%);
 	text-align: center;
 	font: 0.75em/1em Linux Biolinum, FontAwesome;
-	color: #36731B;
+	color: var(--color-link);
 	height: 15px;
 	padding-top: 30px;
 	text-transform: lowercase;
@@ -98,7 +96,8 @@ main ol.users ol li.morecharacters {
 	transition: opacity .7s, color .7s;
 }
 
-main ol.users ol li.morecharacters:hover {
+main ol.users ol li.character-list-more:hover {
 	opacity: 0.8;
 	color: #000;
+}
 }

@@ -1,41 +1,53 @@
-@charset "utf-8";
-@import url('_.css');
-@import url('_options.css');
-
-main > img {
-	position: absolute;
-	width: 100px;
-	margin-top: 15px;
+@layer pages {
+.territory-map {
+	margin: 0;
 }
 
-main > p {
-	font: 0.75em/1em Linux Biolinum;
+.territory-map svg:not(.map-definitions) {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	max-block-size: 500px;
+}
+
+.map-definitions {
+	position: absolute;
+}
+
+.territory-summary {
+	display: grid;
+	grid-template-columns: 100px minmax(0, 1fr);
+	gap: 30px;
+	min-block-size: 125px;
+	margin-block: 1em;
+}
+
+.territory-summary > img {
+	inline-size: 100px;
+}
+
+.territory-summary dl {
+	margin: 0;
+}
+
+.territory-summary :is(dt, dd) {
+	display: inline;
+	margin: 0;
 }
 
 main ol {
 	list-style-type: none;
 }
 
-main > ol{
-	margin-left: 130px;
-	min-height: 125px;
-	padding: 0px;
-}
-
-main > div > ol#territory_children {
-	column-width: 210px;
-	-moz-column-width: 210px;
-	-webkit-column-width: 210px;
+.territory-links {
+	columns: 210px;
 	column-rule: 1px solid #aaa;
-	-moz-column-rule: 1px solid #aaa;
-	-webkit-column-rule: 1px solid #aaa;
 }
 
-#territory_map svg {
-	display: block;
-	width: 100%;
-	height: auto;
-	max-height: 500px;
+.territory-places {
+	margin-inline-start: 130px;
+	min-block-size: 125px;
+	padding: 0;
 }
 
 #territory_info_ruler > a > img {
@@ -59,7 +71,8 @@ main > div > ol#territory_children {
 	filter:url(#umrisse);
 }
 
-.map_territory:hover {
+.map_territory:hover,
+.territory-map a:focus-visible .map_territory {
 	fill: #d3c9c4;
 }
 
@@ -79,7 +92,7 @@ main > div > ol#territory_children {
 	font-size: 0.8em;
 }
 
-div.tooltip {
+.map-tooltip {
 	position: absolute;
 	line-height: 1em;
 	border: 1px solid #666;
@@ -90,9 +103,10 @@ div.tooltip {
 	display: none;
 }
 
-div.tooltip img {
+.map-tooltip img {
 	width: 30px;
 	position: absolute;
 	top: 4px;
 	left: -15px;
+}
 }

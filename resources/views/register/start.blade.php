@@ -5,15 +5,15 @@
 
     <h2>Der Anfang einer Geschichte</h2>
     <p>Nehmen wir an, Dein Charakter sei auf Reisen und suche in einer fremden Stadt nach einer Unterkunft. Du könntest etwa Folgendes schreiben:</p>
-    <x-forum-post name="Die Reisende" initial="r">
+    <x-forum-post name="Die Reisende" initial="r" :heading-level="3">
         <div class="action post">Die Reisende stellt ihren Koffer vor dem Schanktisch ab.</div>
         <p>»Guten Abend! Habt Ihr wohl noch ein Zimmer für eine müde Wanderin?«</p>
     </x-forum-post>
-    <x-forum-post name="Der Wirt" initial="w">
+    <x-forum-post name="Der Wirt" initial="w" :heading-level="3">
         <p>»Gewiss, sogar zwei. Von dem einen würde ich Euch allerdings abraten.«</p>
         <div class="action post">Er wirft einen prüfenden Blick zur Treppe.</div>
     </x-forum-post>
-    <x-forum-post name="Die Reisende" initial="r" class="register-scene-choice">
+    <x-forum-post name="Die Reisende" initial="r" :heading-level="3" class="register-scene-choice">
         <fieldset class="register-scene-choices" aria-label="Wie antwortet die Reisende?">
             <input type="radio" name="scene_choice" id="scene-ask" value="ask" aria-controls="scene-reply-ask">
             <label class="button" for="scene-ask">»Warum ratet Ihr mir von dem Zimmer ab?«</label>
@@ -25,7 +25,7 @@
         'ask' => ['Der Wirt senkt die Stimme.', 'Seit drei Nächten klopft es dort von innen. Der Schlüssel liegt hier bei mir.'],
         'price' => ['Der Wirt zieht das Gästebuch heran.', 'Ein Silberstück; das Frühstück ist dabei.'],
     ] as $choice => [$action, $reply])
-        <x-forum-post name="Der Wirt" initial="w" class="register-scene-reply" id="scene-reply-{{ $choice }}">
+        <x-forum-post name="Der Wirt" initial="w" :heading-level="3" class="register-scene-reply" id="scene-reply-{{ $choice }}">
             <div class="action post">{{ $action }}</div>
             <p>»{{ $reply }}«</p>
             <div class="simoff post">
