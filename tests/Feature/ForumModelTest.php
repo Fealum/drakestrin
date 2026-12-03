@@ -828,6 +828,49 @@ class ForumModelTest extends TestCase
         $this->get('/board/filter/title:'.$this->prefix)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
     }
 
+    public function test_legacy_forum_links_redirect_to_their_current_destinations(): void
+    {
+        $this->createExtraPosts(21);
+        $threadUrl = '/thread/view/'.$this->threadId;
+        $boardUrl = '/board/filter/board:'.$this->childBoardId;
+
+        $this->get('/forum/thread.php?threadid='.$this->threadId.'&boardid='.$this->childBoardId.'&styleid=1')
+            ->assertStatus(301)->assertRedirect($threadUrl);
+        $this->get('/forum/wbboard/thread.php?threadid='.$this->threadId.'&page=2&sid=obsolete')
+            ->assertStatus(301)->assertRedirect($threadUrl.'/2');
+        $this->get('/forum/wbboard/board.php?boardid='.$this->childBoardId)
+            ->assertStatus(301)->assertRedirect($boardUrl);
+        $this->get('/forum/thread.php?threadid='.$this->threadId.'&page=3')->assertNotFound();
+        $this->get('/forum/thread.php?threadid[]='.$this->threadId)->assertNotFound();
+        $this->get('/forum/board.php?boardid='.PHP_INT_MAX)->assertNotFound();
+        $this->get($threadUrl.'/2?quote='.$this->postId)->assertStatus(301)->assertRedirect($threadUrl.'/2');
+        $this->get($threadUrl.'/last?quote='.$this->postId)->assertStatus(301)->assertRedirect($threadUrl.'/last');
+    }
+
+    public function test_thread_page_only_loads_posts_from_that_page(): void
+    {
+        $this->createExtraPosts(21);
+        DB::table('threads')->where('id', $this->threadId)->update(['post_count' => 999]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get('/thread/view/'.$this->threadId.'/2')->assertOk();
+            $postQueries = collect(DB::getQueryLog())->filter(fn (array $query) =>
+                str_starts_with($query['query'], 'select * from `posts` where `posts`.`thread_id` =')
+                && (int) $query['bindings'][0] === $this->threadId
+            )->pluck('query');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertCount(1, $postQueries);
+        $this->assertStringContainsString('limit 20 offset 20', $postQueries->first());
+        $this->assertSame(22, $response->viewData('posts')->total());
+        $response->assertSee($this->prefix.'_extra_message_21')->assertDontSee($this->prefix.'_extra_message_19');
+    }
+
     public function test_forum_read_routes_render_board_filter_board_detail_and_thread(): void
     {
         $this->actingAs(User::findOrFail($this->userId));

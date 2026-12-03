@@ -85,7 +85,8 @@ class VisitorEntryTest extends TestCase
 
             $this->get('/register/welcome')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
                 ->assertSee('/user/createcharacter/'.$user->id, false);
-            $this->get('/')->assertOk()->assertSee('Ersten Charakter erstellen')->assertDontSee('Mitspielen');
+            $this->get('/')->assertOk()->assertSee('Ersten Charakter erstellen')->assertDontSee('Mitspielen')
+                ->assertSee('id="index-article"', false);
             $created = $this->post('/user/createcharacter/'.$user->id, ['name' => $name.'-figur']);
             $character = $user->characters()->where('name', $name.'-figur')->firstOrFail();
             $ready = '/user/character/'.$character->id.'/ready';
@@ -96,9 +97,9 @@ class VisitorEntryTest extends TestCase
                 ->assertSeeInOrder([
                     'Vorgeschlagene Spielorte fürs erste Thema',
                     'Grifftens Taverne',
-                    'Ein beliebter Treffpunkt für allerlei Gestalten in Pelata.',
+                    config('onboarding.board_descriptions.89'),
                     'Marktschreier',
-                    'Ein Ort für allerlei Verkündigungen, Begegnungen und Vergnüglichkeiten.',
+                    config('onboarding.board_descriptions.2'),
                 ])
                 ->assertDontSee('Herkunftsprovinz')->assertDontSee('Ausland')
                 ->assertSee('Im Forum stöbern')

@@ -5,6 +5,15 @@
 
     RewriteEngine On
 
+    # Redirect the old public deployment path only when the client requested it.
+    RewriteCond %{HTTP_HOST} ^(?:www\.)?drakestrin\.de$ [NC]
+    RewriteCond %{THE_REQUEST} "^(GET|HEAD)\s+/+current/public(?:/+([^?\s]*))?[?\s]"
+    RewriteRule ^ https://drakestrin.de/%2 [R=301,L,NE]
+
+    RewriteCond %{HTTP_HOST} ^www\.drakestrin\.de$ [NC]
+    RewriteCond %{THE_REQUEST} "\s(/(?!\.well-known/acme-challenge/)[^?\s]*)[?\s]"
+    RewriteRule ^ https://drakestrin.de%1 [R=308,L,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

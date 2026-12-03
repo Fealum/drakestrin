@@ -13,6 +13,7 @@ use App\Http\Controllers\DictionaryController;
 use App\Http\Controllers\EncyclopediaController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\IndexController;
+use App\Http\Controllers\LegacyForumController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\MarkdownExportController;
@@ -48,6 +49,13 @@ Route::controller(IndexController::class)->group(function () {
 });
 
 Route::get('/calendar', [CalendarController::class, 'view'])->name('calendar');
+
+Route::controller(LegacyForumController::class)->group(function () {
+    Route::get('/forum/thread.php', 'thread');
+    Route::get('/forum/wbboard/thread.php', 'thread');
+    Route::get('/forum/board.php', 'board');
+    Route::get('/forum/wbboard/board.php', 'board');
+});
 
 Route::controller(MarkdownExportController::class)->group(function () {
     Route::get('/export/markdown', 'index')->name('export.markdown');

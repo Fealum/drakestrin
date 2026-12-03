@@ -9,6 +9,7 @@ use App\Models\Board\Board;
 use App\Models\Board\Post;
 use App\Models\Board\Thread as ForumThread;
 use App\Models\Territory\Location;
+use App\Repositories\Board\ThreadPageRepository;
 use App\Services\Board\PostComposerViewData;
 use App\Services\Board\PostDraftService;
 use App\Services\Board\ThreadReadService;
@@ -17,7 +18,6 @@ use App\Services\Economy\TransferReversalService;
 use App\Services\PermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -63,72 +63,22 @@ class ThreadController extends Controller
         ]);
     }
 
-    public function view(Request $request, ForumThread $thread, int|string $page = 1): View|RedirectResponse
+    public function view(Request $request, ForumThread $thread, ThreadPageRepository $pages, int|string $page = 1): View|RedirectResponse
     {
         $this->authorize('view', $thread);
-        $thread->load([
-            'board.parent',
-            'currentScene.location.inventory.item',
-            'posts.author',
-            'posts.character',
-            'posts.transfers.items.item',
-            'posts.transfers.actor',
-            'posts.transfers.recipient',
-            'posts.transfers.reversal',
-            'posts.transfers.reversalOf',
-            'posts.transfers.sender',
-            'posts.elements.message',
-            'posts.elements.transfer.items.item',
-            'posts.elements.transfer.actor',
-            'posts.elements.transfer.recipient',
-            'posts.elements.transfer.reversal',
-            'posts.elements.transfer.reversalOf',
-            'posts.elements.transfer.sender',
-            'posts.elements.sceneTransition.endedScene.location',
-            'posts.elements.sceneTransition.startedScene.location',
-            'posts.elements.poll.options.participations.user',
-            'posts.elements.poll.participations',
-            'scenes.location',
-        ]);
+        $posts = $pages->paginate($thread, $page);
+        if ($request->query->has('quote')) {
+            return to_route('thread.view', [
+                'thread' => $thread,
+                'page' => $page === 'last' ? 'last' : ($posts->currentPage() > 1 ? $posts->currentPage() : null),
+            ], 301);
+        }
+
+        $thread->loadMissing('board.parent');
         $thread->increment('views');
-        $thread->refresh()->load([
-            'board.parent',
-            'currentScene.location.inventory.item',
-            'posts.author',
-            'posts.character',
-            'posts.transfers.items.item',
-            'posts.transfers.actor',
-            'posts.transfers.recipient',
-            'posts.transfers.reversal',
-            'posts.transfers.reversalOf',
-            'posts.transfers.sender',
-            'posts.elements.message',
-            'posts.elements.transfer.items.item',
-            'posts.elements.transfer.actor',
-            'posts.elements.transfer.recipient',
-            'posts.elements.transfer.reversal',
-            'posts.elements.transfer.reversalOf',
-            'posts.elements.transfer.sender',
-            'posts.elements.sceneTransition.endedScene.location',
-            'posts.elements.sceneTransition.startedScene.location',
-            'posts.elements.poll.options.participations.user',
-            'posts.elements.poll.participations',
-            'scenes.location',
-        ]);
 
         $this->setLocation($thread);
 
-        $lastPage = ForumThread::lastPage($thread->posts->count());
-        $page = $page === 'last' ? $lastPage : $page;
-        abort_unless(ctype_digit((string) $page) && $page >= 1 && $page <= $lastPage, 404);
-
-        $posts = new LengthAwarePaginator(
-            $thread->posts->forPage((int) $page, ForumThread::POSTS_PER_PAGE)->values(),
-            $thread->posts->count(),
-            ForumThread::POSTS_PER_PAGE,
-            max((int) $page, 1),
-            ['path' => route('thread.view', ['thread' => $thread->id])]
-        );
         $firstUnreadPost = auth()->check() ? $this->reads->firstUnreadPost($thread, auth()->user()) : null;
         $unreadPostIds = $firstUnreadPost
             ? $posts->getCollection()->where('id', '>=', $firstUnreadPost->id)->pluck('id')
@@ -137,7 +87,7 @@ class ThreadController extends Controller
             ? auth()->user()->characters()->orderBy('name')->get()
             : collect();
         $reversibleTransferIds = auth()->check()
-            ? $thread->posts
+            ? $posts->getCollection()
                 ->flatMap->transfers
                 ->filter(fn ($transfer) => $this->transferReversals->canReverse($transfer, auth()->user()))
                 ->pluck('id')
@@ -146,6 +96,7 @@ class ThreadController extends Controller
         $composerData = null;
         $canCreateCharacter = auth()->check() && $this->permissionService->allows('createcharacter', $thread, auth()->user());
         if ($canCreatePost && ($characters->isNotEmpty() || $canCreateCharacter)) {
+            $thread->loadMissing('currentScene.location');
             $draft = $this->drafts->replyState(auth()->user(), $thread);
             $draft->setRelation('thread', $thread);
             $composerData = $this->composer->make($draft, auth()->user(), $thread);

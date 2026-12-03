@@ -18,7 +18,7 @@
         </p>
     @endguest
 
-    @if ($news || $word)
+    @if ($news || $word || $articleTeaser)
         <aside id="index-highlights" aria-label="Aus Drachenstein">
             @if ($news)
                 <section id="index-news" aria-label="Aus dem Eksnor">
@@ -35,6 +35,12 @@
                     @empty
                         <p>&ndash;&ndash;</p>
                     @endforelse
+                </section>
+            @endif
+            @if ($articleTeaser)
+                <section id="index-article" aria-label="Aus dem Kompendium">
+                    <h2><a href="{{ route('encyclopedia.view', $articleTeaser->page) }}">{{ $articleTeaser->page->title }}</a></h2>
+                    <p>{{ $articleTeaser->text }}</p>
                 </section>
             @endif
         </aside>

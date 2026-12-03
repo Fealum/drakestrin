@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Board\Post;
 use App\Models\Dictionary\Word;
+use App\Repositories\Encyclopedia\ArticleTeaserRepository;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class IndexController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ArticleTeaserRepository $articles): View
     {
         $user = $request->user();
         $canCreateFirstCharacter = $user
@@ -29,6 +30,7 @@ class IndexController extends Controller
         return view('index', [
             'news' => $news,
             'canCreateFirstCharacter' => $canCreateFirstCharacter,
+            'articleTeaser' => $articles->random(),
             'word' => $word,
         ]);
     }
