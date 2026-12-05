@@ -93,7 +93,7 @@
 	@auth
 		@include('components.account-panel')
 	@endauth
-	<p id="site-brand" data-banner="{{ $banner }}"><a href="{{ route('index') }}">{{ config('app.name') }}</a></p>
+	<p id="site-brand" data-banner="{{ $banner }}"><a href="{{ route('index') }}"><span class="site-brand-name">{{ config('app.name') }}</span></a></p>
 	<main id="main-content" tabindex="-1" @class(['without-breadcrumbs' => $noBreadcrumbs])>
 		@unless ($noBreadcrumbs)
 		{{ Breadcrumbs::view('components.breadcrumbs') }}

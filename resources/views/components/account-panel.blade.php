@@ -1,13 +1,13 @@
 	<aside id="sidebar" aria-label="Konto und Online-Aktivität">
 		<nav aria-label="Kontonavigation">
-		<ul id="accountoptions" role="list">
-			<li><a href="{{ route('conversation') }}" title="Konversationen"><x-icon name="envelope" />Konversationen</a></li>
-			<li><a href="{{ route('subscriptions.index') }}" title="Abonnements"><x-icon name="bell" />Abonnements</a></li>
-			<li><a href="{{ route('draft.index') }}" title="Entwürfe"><x-icon name="edit" />Entwürfe</a></li>
-			<li><a href="{{ route('forum.settings') }}" title="Einstellungen"><x-icon name="cog" />Einstellungen</a></li>
-			<li><a href="{{ route('user.view', auth()->user()) }}" title="Profil"><x-icon name="user" />Profil</a></li>
-			<li><a href="{{ route('log.out') }}" title="Abmelden"><x-icon name="sign-out" />Abmelden</a></li>
-		</ul>
+			<ul id="accountoptions" role="list">
+				<li><a href="{{ route('conversation') }}" title="Konversationen"><x-icon name="envelope" /><span class="visually-hidden">Konversationen</span></a></li>
+				<li><a href="{{ route('subscriptions.index') }}" title="Abonnements"><x-icon name="bell" /><span class="visually-hidden">Abonnements</span></a></li>
+				<li><a href="{{ route('draft.index') }}" title="Entwürfe"><x-icon name="pencil-square-o" /><span class="visually-hidden">Entwürfe</span></a></li>
+				<li><a href="{{ route('forum.settings') }}" title="Einstellungen"><x-icon name="cog" /><span class="visually-hidden">Einstellungen</span></a></li>
+				<li><a href="{{ route('user.view', auth()->user()) }}" title="Profil"><x-icon name="user" /><span class="visually-hidden">Profil</span></a></li>
+				<li><a href="{{ route('log.out') }}" title="Abmelden"><x-icon name="sign-out" /><span class="visually-hidden">Abmelden</span></a></li>
+			</ul>
 		</nav>
         @isset ($online)
 		<ul id="online" role="list">

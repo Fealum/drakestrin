@@ -1,4 +1,4 @@
-<x-main-layout :title="$location->name">
+<x-main-layout :title="$location->name" :paginator="$transfers">
     @if ($location->parent)
     <p>
         Gehört zu:

@@ -40,5 +40,5 @@
     </li>
     @endforeach
 </ol>
-{{ $transfers->links() }}
+<x-pagination :paginator="$transfers" label="Transaktionsseiten" />
 @endif

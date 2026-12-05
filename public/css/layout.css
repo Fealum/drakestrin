@@ -55,9 +55,11 @@
 .site-header {
 	background: var(--color-masthead);
 	display: grid;
-	grid-template-columns: [leftmargin] 1fr [main] 41.25rem [main-overflow] 18.75rem [rightmargin] 1fr;
+	grid-template-columns:
+		minmax(var(--page-gutter), 1fr)
+		[content-start] minmax(0, var(--content-width)) [content-end]
+		minmax(var(--page-gutter), 1fr) [page-end];
 	grid-template-rows: var(--masthead-height);
-	grid-template-areas: ". navbar userbar userbar";
 	position: sticky;
 	top: 0;
 	z-index: 1;
@@ -66,8 +68,8 @@
 main {
 	background: var(--color-paper);
 	box-sizing: border-box;
-	inline-size: min(100%, calc(var(--content-width) + 2rem));
-	padding-inline: 1rem;
+	inline-size: min(100%, calc(var(--content-width) + 2 * var(--page-gutter)));
+	padding-inline: var(--page-gutter);
 	overflow-wrap: anywhere;
 	padding-bottom: 4em;
 	margin: 0 auto;
@@ -108,7 +110,7 @@ main.without-breadcrumbs {
 	margin: 0;
 	position: static;
 	text-transform: uppercase;
-	font-size: 3em;
+	font-size: var(--font-size-site-name);
 	background: var(--site-banner) center / cover no-repeat;
 	width: 100%;
 	overflow: hidden;
@@ -117,15 +119,21 @@ main.without-breadcrumbs {
 #site-brand a {
 	display: flex;
 	margin: 0 auto;
-	max-width: var(--content-width);
-	height: 13.125rem;
+	box-sizing: border-box;
+	inline-size: min(var(--content-width), 100% - 2 * var(--page-gutter));
+	min-block-size: 13.125rem;
+	padding-block: .75rem;
 	align-items: center;
-	vertical-align: middle;
-	line-height: 0.8em;
+	line-height: .9;
 	color: white;
 	font-family: var(--font-site-name);
 	font-weight: normal;
-	word-spacing: 100vw;
+}
+
+.site-brand-name {
+	min-inline-size: 0;
+	max-inline-size: 9em;
+	overflow-wrap: anywhere;
 }
 
 #site-brand a::before {
@@ -146,17 +154,19 @@ main.without-breadcrumbs {
 #nav {
 	display: block;
 	z-index: 5;
-	grid-area: navbar;
+	grid-column: content-start / content-end;
+	grid-row: 1;
+	justify-self: start;
 }
 
 #nav > ul {
+	display: flex;
+	gap: var(--column-gap);
 	padding: 0;
-	margin: 0 auto;
-	width: var(--content-width);
+	margin: 0;
 	font-family: Linux Biolinum;
 	font-size: 1em;
 	line-height: 1.2em;
-	word-spacing: 1em;
 	list-style-type: none;
 }
 
@@ -195,18 +205,16 @@ main.without-breadcrumbs {
 	opacity: 0.8;
 }
 
-#nav>ul li {
-	display: inline-block;
-}
-
 #userbar {
 	height: var(--masthead-height);
 	width: 100%;
 	max-width: 18.75em;
 	background-color: var(--color-masthead);
 	z-index: 4;
-	grid-area: userbar;
+	grid-column: content-start / page-end;
+	grid-row: 1;
 	justify-self: end;
+	position: relative;
 }
 
 #userbar:hover {
@@ -313,61 +321,45 @@ main.without-breadcrumbs {
 
 #sidebar {
 	position: fixed;
-	top: 0px;
-	right: 0px;
+	inset-block: var(--masthead-height) 0;
+	inset-inline-end: 0;
 	box-sizing: border-box;
-	width: min(300px, 100%);
-	height: calc(100% - var(--masthead-height));
-	margin-top: var(--masthead-height);
-	border-left: 1px solid rgba(192, 192, 192, 0.6);
-	padding-left: 15px;
+	inline-size: min(18.75rem, 100%);
+	border-inline-start: 1px solid rgba(192, 192, 192, 0.6);
 	display: flex;
+	flex-direction: column;
 	font: 0.75em/1em Linux Biolinum, FontAwesome;
 	background: rgba(221, 221, 221, 0.8);
 	z-index: 4;
 }
 
+#sidebar > nav {
+	flex-shrink: 0;
+	max-block-size: 100%;
+	overflow: auto;
+}
+
 #accountoptions {
-	list-style-type: none;
-	display: flex;
-	position: absolute;
-	top: 0px;
-	left: 0px;
-	height: 20px;
-	width: 100%;
-	margin: 0px;
-	padding: 0px;
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(6, minmax(1.5rem, 1fr));
+	margin: 0;
+	padding: 0;
 	background: var(--color-paper);
-	text-align: right;
-	line-height: 20px;
 }
 
-#accountoptions li {
-	display: inline-block;
-	flex: 1;
-	height: 20px;
-	text-align: center;
-}
-
-#accountoptions li a {
-	display: inline-block;
-	font-size: 0;
-	height: 20px;
-	width: 100%;
+#accountoptions a {
 	position: relative;
-	top: 0px;
-}
-
-#accountoptions li a:hover {
-	background: none;
-	color: black;
+	display: grid;
+	place-items: center;
+	min-block-size: 1.75rem;
 }
 
 #accountoptions a > .fa {
-	font-size: .75rem;
-	width: 100%;
-	display: inline-block;
+	font-size: .875rem;
 }
+
+#accountoptions a:focus-visible { outline-offset: -2px; }
 
 #sidebar-close {
 	position: absolute;
@@ -375,10 +367,10 @@ main.without-breadcrumbs {
 	cursor: pointer;
 	text-indent: -9999px;
 	overflow: hidden;
-	top: -60px;
-	right: 0px;
-	width: 100%;
-	height: var(--masthead-height);
+	inset-block-end: 100%;
+	inset-inline-end: 0;
+	inline-size: 100%;
+	block-size: var(--masthead-height);
 	background: rgba(221, 221, 221, 0.5);
 	border-left: 1px solid rgba(192, 192, 192, 0.2);
 	transition: background 0.2s ease-in-out;
@@ -394,8 +386,10 @@ main.without-breadcrumbs {
 }
 
 #online {
-	margin: 20px 0 0;
-	padding: 15px 40px 0 0;
+	margin: 0;
+	min-block-size: 0;
+	padding-block-start: 15px;
+	padding-inline: 15px 40px;
 	list-style: none;
 	overflow: auto;
 }
@@ -459,46 +453,14 @@ main.without-breadcrumbs {
 	}
 }
 
-@media screen and (max-width: 62em) {
-	.site-header {
-		grid-template-areas: "navbar navbar userbar userbar";
-	}
-
-	#nav {
-		margin-left: 1em;
-	}
-
-	#site-brand a {
-		margin-left: 1rem;
-		max-width: 100%;
-	}
-}
-
-@media screen and (max-width: 60em) {
+@media screen and (max-width: 51.8125em) {
 	.site-header {
 		display: flex;
-		flex-flow: row nowrap;
 		justify-content: space-between;
-		align-items: stretch;
-	}
-
-	#nav {
-		flex-basis: content;
-	}
-
-	#nav > ul {
-		width: auto;
-	}
-}
-
-@media screen and (max-width: 51.8125em) {
-	#site-brand {
-		font-size: 2em;
 	}
 
 	#site-brand a {
-		margin-left: 0.5em;
-		height: 3em;
+		min-block-size: 6rem;
 	}
 
 	#site-brand a::before {

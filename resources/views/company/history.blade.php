@@ -1,4 +1,4 @@
-<x-main-layout :title="$company->name.' · '.$site->name.' · Verlauf'" css="company_view">
+<x-main-layout :title="$company->name.' · '.$site->name.' · Verlauf'" css="company_view" :paginator="$history">
     <p><a href="{{ route('company.view', $company) }}#site-{{ $site->id }}">Zurück zum Betrieb</a></p>
     <form method="get" action="{{ route('company.site.history', ['company' => $company, 'site' => $site]) }}">
         <fieldset><legend>Verlauf</legend>
@@ -16,5 +16,5 @@
         </fieldset>
     </form>
     @include('company._history', ['entries' => $history])
-    {{ $history->links() }}
+    <x-pagination :paginator="$history" label="Verlaufsseiten" />
 </x-main-layout>

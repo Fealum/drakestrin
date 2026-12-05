@@ -30,7 +30,8 @@ async function open(page, url) {
     if (url === '/territory' && reference) await page.locator('#territory_map [role="img"]').waitFor();
     assert.ok(await page.evaluate(() => document.styleSheets.length > 0), `${url} loads its stylesheets`);
     const bannerLoaded = await page.evaluate(async () => {
-        document.querySelector('#site-brand a').textContent = 'Kaiserreich Drachenstein';
+        const siteName = document.querySelector('.site-brand-name') ?? document.querySelector('#site-brand a');
+        siteName.textContent = 'Kaiserreich Drachenstein';
         const banner = document.querySelector('[data-banner]');
         if (banner) banner.dataset.banner = '1';
         // Use the same samples in both runs. The home page selects these at random.
@@ -72,6 +73,42 @@ async function login(page) {
     await page.locator('#notifypic').waitFor();
 }
 
+async function checkAccountMenu(page, enhanced, width) {
+    const trigger = page.getByRole(enhanced ? 'button' : 'link', { name: 'Kontomenü öffnen' });
+    await trigger.click();
+    const account = page.getByRole('complementary', { name: 'Konto und Online-Aktivität' });
+    const navigation = account.getByRole('navigation', { name: 'Kontonavigation' });
+    await navigation.waitFor();
+    const links = navigation.getByRole('link');
+    const labels = [
+        'Konversationen', 'Abonnements', 'Entwürfe', 'Einstellungen', 'Profil', 'Abmelden',
+    ];
+    assert.equal(await links.count(), labels.length);
+    const row = await links.first().boundingBox();
+    for (const label of labels) {
+        const link = navigation.getByRole('link', { name: label, exact: true });
+        assert.equal(await link.getAttribute('title'), label);
+        const item = await link.evaluate(element => {
+            const icon = element.querySelector('.fa');
+            const text = element.querySelector('.visually-hidden');
+            const { top, width, height } = element.getBoundingClientRect();
+            return { top, width, height, glyph: getComputedStyle(icon, '::before').content, clip: getComputedStyle(text).clipPath };
+        });
+        assert.ok(Math.abs(item.top - row.y) <= 1, `all account icons are on one row at ${width}px`);
+        assert.ok(item.width >= 24 && item.height >= 24 && item.height <= 32, 'the link has a compact target of at least 24px');
+        assert.ok(item.glyph && item.glyph !== 'none' && item.glyph !== 'normal', `the icon for ${label} renders`);
+        assert.notEqual(item.clip, 'none', `the accessible label for ${label} is visually hidden`);
+    }
+    if (enhanced) {
+        await account.screenshot({ path: join(output, `account-menu-${width}.png`), animations: 'disabled' });
+        await page.keyboard.press('Escape');
+        assert.ok(await trigger.evaluate(element => element === document.activeElement));
+    } else {
+        await account.getByRole('link', { name: 'Kontomenü schließen' }).click();
+    }
+    assert.ok(!await account.isVisible());
+}
+
 async function checkNavigation(page, signedIn, enhanced) {
     await page.setViewportSize({ width: 390, height: 900 });
     await open(page, '/');
@@ -98,17 +135,7 @@ async function checkNavigation(page, signedIn, enhanced) {
     assert.ok(!await nav.isVisible());
 
     if (signedIn) {
-        const accountTrigger = page.getByRole(enhanced ? 'button' : 'link', { name: 'Kontomenü öffnen' });
-        await accountTrigger.click();
-        const account = page.getByRole('complementary', { name: 'Konto und Online-Aktivität' });
-        await account.getByRole('link', { name: 'Entwürfe' }).waitFor();
-        if (enhanced) {
-            await page.keyboard.press('Escape');
-            assert.ok(await accountTrigger.evaluate(element => element === document.activeElement));
-        } else {
-            await account.getByRole('link', { name: 'Kontomenü schließen' }).click();
-        }
-        assert.ok(!await account.isVisible());
+        await checkAccountMenu(page, enhanced, 390);
     } else {
         assert.equal(await page.getByLabel('E-Mail-Adresse', { exact: true }).getAttribute('name'), 'email');
         assert.equal(await page.getByLabel('Passwort', { exact: true }).getAttribute('name'), 'password');
@@ -170,6 +197,194 @@ async function checkCharacterList(page, enhanced) {
     assert.ok(await seventh.isVisible());
 }
 
+async function checkPageGrid(page, name, width) {
+    const readingSelector = { article: '.encyclopedia-article', thread: '.forum-post > .postcontent' }[name];
+    const geometry = await page.evaluate(readingSelector => {
+        const main = document.querySelector('main').getBoundingClientRect();
+        const padding = parseFloat(getComputedStyle(document.querySelector('main')).paddingInlineStart);
+        const bounds = selector => {
+            const element = document.querySelector(selector);
+            if (!element?.getClientRects().length) return null;
+            const { left, right, top, bottom, width } = element.getBoundingClientRect();
+            return { left, right, top, bottom, width, maxWidth: parseFloat(getComputedStyle(element).maxInlineSize) };
+        };
+        return {
+            start: main.left + padding,
+            width: main.width - 2 * padding,
+            title: bounds('#page-title'),
+            brand: bounds('#site-brand > a'),
+            navigation: bounds('#nav > ul'),
+            account: bounds('#userbar'),
+            reading: readingSelector ? bounds(readingSelector) : null,
+            postHeader: bounds('.forum-post:first-of-type > .postuser'),
+            portrait: bounds('.forum-post:first-of-type > img'),
+            filter: bounds('.forum-index > #filter'),
+            topics: bounds('.forum-index > #threads'),
+        };
+    }, readingSelector);
+    const aligned = (actual, expected, message) => assert.ok(Math.abs(actual - expected) <= 1, `${name} at ${width}px: ${message}`);
+
+    aligned(geometry.title.left, geometry.start, 'the page title starts at the content edge');
+    aligned(geometry.brand.left, geometry.start, 'the banner link starts at the content edge');
+    if (geometry.navigation) {
+        aligned(geometry.navigation.left, geometry.start, 'the desktop navigation starts at the content edge');
+        assert.ok(geometry.navigation.right <= geometry.account.left + 1, `${name} at ${width}px: navigation and account controls fit side by side`);
+    }
+    if (readingSelector) {
+        let readingStart = geometry.start;
+        if (name === 'thread') {
+            assert.ok(geometry.portrait, 'the reference thread has a portrait in its first post');
+            if (width > 768) {
+                readingStart = geometry.postHeader.left;
+                assert.ok(geometry.portrait.right < readingStart && geometry.portrait.bottom > geometry.reading.top,
+                    `thread at ${width}px: the portrait sits beside the start of the post text`);
+            } else {
+                assert.ok(geometry.portrait.bottom <= geometry.reading.top + 1,
+                    `thread at ${width}px: the text starts below the portrait`);
+            }
+        }
+        aligned(geometry.reading.left, readingStart, 'the reading column starts at its intended edge');
+        assert.ok(Number.isFinite(geometry.reading.maxWidth));
+        const availableWidth = geometry.start + geometry.width - readingStart;
+        aligned(geometry.reading.width, Math.min(availableWidth, geometry.reading.maxWidth), 'the reading column fits the text measure and the viewport');
+        if (width === 1440) assert.ok(geometry.reading.width < geometry.width);
+    }
+    if (name === 'topics') {
+        aligned(geometry.filter.left, geometry.start, 'the filter starts at the content edge');
+        if (width === 1440) {
+            aligned(geometry.topics.width, 2 * geometry.filter.width, 'the topics take two thirds of the available track width');
+            assert.ok(geometry.topics.left > geometry.filter.right, 'the forum columns have a gap');
+        } else {
+            aligned(geometry.topics.left, geometry.start, 'the columns stack on narrow viewports');
+        }
+    }
+}
+
+async function checkTypography() {
+    let desktop;
+    for (const [width, height, scale] of [[1440, 900, 1], [390, 900, 1], [720, 450, 2], [480, 300, 3]]) {
+        // A smaller CSS viewport and larger device pixels reproduce the layout effects of desktop zoom.
+        const page = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor: scale });
+        await open(page, pages.article);
+        const headings = await page.evaluate(() => ['.site-brand-name', '#page-title'].map(selector => {
+            const heading = document.querySelector(selector);
+            const frame = heading.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(heading);
+            const { left, right, top, bottom } = range.getBoundingClientRect();
+            return {
+                cssSize: parseFloat(getComputedStyle(heading).fontSize),
+                horizontalFit: left >= frame.left - 1 && right <= frame.right + 1,
+                bannerFit: selector !== '.site-brand-name' || (top >= 0 && bottom <= heading.closest('a').getBoundingClientRect().bottom + 1),
+            };
+        }));
+        if (width === 1440) desktop = headings;
+        for (const [index, heading] of headings.entries()) {
+            assert.ok(heading.horizontalFit && heading.bannerFit, `heading ${index} fits at ${width}px and ${scale}× scale`);
+            if (width === 390) assert.ok(heading.cssSize < desktop[index].cssSize, `heading ${index} scales on narrow screens`);
+            if (scale === 2) assert.ok(heading.cssSize * scale > desktop[index].cssSize, `heading ${index} grows at 200% zoom`);
+            if (scale === 3) assert.ok(heading.cssSize * scale >= desktop[index].cssSize * 2, `heading ${index} reaches twice its original size`);
+        }
+        if (scale > 1) await page.screenshot({ path: join(output, `article-zoom-${scale * 100}.png`), animations: 'disabled' });
+        await page.close();
+    }
+}
+
+async function checkContainerLayouts(page) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, pages.topics);
+    const filter = page.locator('#filter');
+    const topics = page.locator('#threads');
+    const wideFilter = await filter.boundingBox();
+    assert.ok((await topics.boundingBox()).x > wideFilter.x + wideFilter.width);
+    await page.locator('main').evaluate(main => { main.style.maxInlineSize = '60rem'; });
+    const narrowFilter = await filter.boundingBox();
+    const narrowTopics = await topics.boundingBox();
+    assert.equal(narrowTopics.x, narrowFilter.x, 'the forum columns share an edge in a narrow content frame');
+    assert.ok(narrowTopics.y >= narrowFilter.y + narrowFilter.height, 'the forum columns stack inside a wide viewport');
+
+    await open(page, pages.thread);
+    const post = page.locator('.forum-post').first();
+    const portrait = post.locator(':scope > img');
+    const body = post.locator(':scope > .postcontent');
+    const widePortrait = await portrait.boundingBox();
+    assert.equal(widePortrait.width, 60);
+    assert.ok((await body.boundingBox()).x > widePortrait.x + widePortrait.width);
+    await post.evaluate(article => { article.style.maxInlineSize = '46rem'; });
+    const narrowPortrait = await portrait.boundingBox();
+    assert.equal(narrowPortrait.width, 36);
+    assert.ok((await body.boundingBox()).y >= narrowPortrait.y + narrowPortrait.height - 1, 'the text starts below the portrait in a narrow post');
+    assert.equal(await page.locator('.forum-post + .forum-post > img').first().evaluate(img => img.offsetWidth), 60,
+        'the adjacent post keeps its wide layout');
+
+    await open(page, pages.composer);
+    const composer = page.locator('#newpost');
+    const composerPortrait = composer.locator('.composer-author-portrait');
+    assert.equal((await composerPortrait.boundingBox()).width, 60);
+    await composer.evaluate(section => { section.style.maxInlineSize = '46rem'; });
+    assert.equal((await composerPortrait.boundingBox()).width, 36, 'the composer follows the width of its own section');
+}
+
+async function checkCharacterBackgrounds(page) {
+    for (const [mode, url] of Object.entries({
+        create: `/user/createcharacter/${fixture.user}`,
+        edit: `/user/editcharacter/${fixture.characters[0]}`,
+    })) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, url);
+        for (const name of ['people_key', 'origin_territory_id']) {
+            const picker = page.locator(`.background-picker:has(input[name="${name}"])`);
+            const first = picker.getByRole('radio').first();
+            await first.focus();
+            await first.press('ArrowDown');
+            const selected = picker.locator('input:checked');
+            assert.notEqual(await selected.inputValue(), '');
+            const label = picker.locator('label:has(input:checked)');
+            const description = picker.locator('.background-picker-description:visible');
+            assert.ok(await description.isVisible());
+            const wideLabel = await label.boundingBox();
+            assert.ok((await description.boundingBox()).x > wideLabel.x + wideLabel.width, 'the description sits beside the choices');
+            await picker.locator('..').evaluate(fieldset => { fieldset.style.maxInlineSize = '36rem'; });
+            const narrowLabel = await label.boundingBox();
+            const narrowDescription = await description.boundingBox();
+            assert.equal(narrowDescription.x, narrowLabel.x, 'the description moves into the choices column');
+            assert.ok(narrowDescription.y >= narrowLabel.y + narrowLabel.height, 'the description follows the selected choice');
+        }
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.reload();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        await page.screenshot({ path: join(output, `character-${mode}-390.png`), animations: 'disabled', fullPage: true });
+    }
+}
+
+async function checkPagination(page) {
+    await page.setViewportSize({ width: 320, height: 900 });
+    const url = `/thread/view/${fixture.thread}`;
+    await open(page, url);
+    const top = page.getByRole('navigation', { name: 'Beitragsseiten oberhalb des Themas' });
+    await page.getByRole('navigation', { name: 'Beitragsseiten unterhalb des Themas' }).waitFor();
+    assert.equal(await top.getByRole('link', { name: 'Seite 1', exact: true }).getAttribute('aria-current'), 'page');
+    const next = top.getByRole('link', { name: 'Weiter zur nächsten Seite' });
+    assert.ok(await next.locator('.fa-chevron-right[aria-hidden="true"]').isVisible());
+    const firstTitle = await page.title();
+    assert.match(firstTitle, /^Composer Browser Test \| /);
+    const target = await next.boundingBox();
+    assert.ok(target.width >= 24 && target.height >= 24, 'pagination links have a usable touch target');
+    await top.getByRole('link', { name: 'Seite 2', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await next.evaluate(element => element === document.activeElement
+        && element.matches(':focus-visible') && parseFloat(getComputedStyle(element).outlineWidth) >= 2));
+    await top.screenshot({ path: join(output, 'pagination-320.png'), animations: 'disabled' });
+    await Promise.all([page.waitForURL(new URL(`${url}/2`, baseURL).href), next.press('Enter')]);
+    assert.equal(await top.getByRole('link', { name: 'Seite 2', exact: true }).getAttribute('aria-current'), 'page');
+    assert.equal(await page.title(), firstTitle.replace(' | ', ' – Seite 2 | '));
+    assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Composer Browser Test');
+    assert.equal(await next.count(), 0);
+    const previous = top.getByRole('link', { name: 'Zurück zur vorherigen Seite' });
+    assert.equal(await previous.getAttribute('href'), new URL(url, baseURL).href);
+    assert.ok(await previous.locator('.fa-chevron-left[aria-hidden="true"]').isVisible());
+}
+
 try {
     for (const signedIn of [false, true]) {
         const context = await browser.newContext({ baseURL, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
@@ -180,12 +395,13 @@ try {
         });
         page.on('pageerror', error => console.error(error.message));
         if (signedIn) await login(page);
-        for (const width of [1440, 768, 390, 320]) {
+        for (const width of [1440, 960, 830, 768, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             for (const [name, url] of Object.entries(pages)) {
                 await open(page, url);
                 if (!reference && name === 'atlas') await page.locator('[data-map-graphic] svg').waitFor();
                 if (!reference) {
+                    await checkPageGrid(page, name, width);
                     const dimensions = await page.evaluate(() => ({
                         document: document.documentElement.scrollWidth,
                         viewport: document.documentElement.clientWidth,
@@ -197,7 +413,14 @@ try {
         }
         if (!reference) {
             await checkNavigation(page, signedIn, true);
-            if (signedIn) await checkCharacterList(page, true);
+            if (signedIn) {
+                await checkCharacterList(page, true);
+                await page.setViewportSize({ width: 1440, height: 900 });
+                await open(page, '/');
+                await checkAccountMenu(page, true, 1440);
+                await checkContainerLayouts(page);
+                await checkCharacterBackgrounds(page);
+            }
         }
         await context.close();
     }
@@ -206,6 +429,7 @@ try {
         await pinBanner(context);
         const page = await context.newPage();
         await checkNavigation(page, false, false);
+        await checkPagination(page);
         await login(page);
         await checkNavigation(page, true, false);
         await checkCharacterList(page, false);
@@ -215,6 +439,7 @@ try {
 
         const proof = await browser.newPage({ baseURL });
         await checkAlternateStyles(proof);
+        await checkTypography();
         assert.deepEqual(overflow, [], 'Pages fit within the viewport');
     }
     console.log(`Captured presentation screenshots in ${output}`);

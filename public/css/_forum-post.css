@@ -1,3 +1,10 @@
+/* Older forum views use the main content frame for their div.post layout. */
+#main-content,
+.forum-post,
+.composer {
+	container: post-layout / inline-size;
+}
+
 main .postuser > :is(.post-heading, h4) {
 	margin: 0;
 	padding: 0;
@@ -46,7 +53,7 @@ main :is(.forum-post, .composer, div.post) > .postcontent, main :is(.forum-post,
 	display: block;
 }
 
-@media (max-width: 48rem) {
+@container post-layout (inline-size <= 46rem) {
 	main > :is(.forum-post, .composer, div.post) > img {
 		width: 36px;
 		height: 36px;

@@ -1,5 +1,5 @@
 <x-main-layout :title="$location->name . ' bearbeiten'">
-    <form action="{{ route('location.edit', $location) }}" method="post">
+    <form class="form-fields" action="{{ route('location.edit', $location) }}" method="post">
         @csrf
         @include('location._form', [
             'location' => $location,

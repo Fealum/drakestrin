@@ -377,6 +377,22 @@
 	padding-bottom: 1rem;
 }
 
+@supports (grid-template-rows: subgrid) {
+	@media screen and (width > 51.8125em) {
+		.company-inventory-columns {
+			grid-template-rows: repeat(3, auto);
+			row-gap: 0;
+		}
+
+		.company-inventory-column {
+			display: grid;
+			grid-row: span 3;
+			grid-template-rows: subgrid;
+			height: auto;
+		}
+	}
+}
+
 #company-site-tabs {
 	display: flex;
 	flex-wrap: wrap;

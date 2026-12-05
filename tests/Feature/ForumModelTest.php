@@ -869,6 +869,7 @@ class ForumModelTest extends TestCase
         $this->assertStringContainsString('limit 20 offset 20', $postQueries->first());
         $this->assertSame(22, $response->viewData('posts')->total());
         $response->assertSee($this->prefix.'_extra_message_21')->assertDontSee($this->prefix.'_extra_message_19');
+        $response->assertSee('<title>'.e($this->prefix.'_thread – Seite 2 | '.config('app.name')).'</title>', false);
     }
 
     public function test_forum_read_routes_render_board_filter_board_detail_and_thread(): void
@@ -883,7 +884,11 @@ class ForumModelTest extends TestCase
         $filterResponse->assertSee('<form id="filter" role="search"', false);
         $filterResponse->assertSee('<nav class="pagination" aria-label="Themenseiten oberhalb der Liste">', false);
         $filterResponse->assertSee('<nav class="pagination" aria-label="Themenseiten unterhalb der Liste">', false);
-        $filterResponse->assertSee('<em aria-current="page">1</em>', false);
+        $filterResponse->assertSee('aria-label="Seite 1" aria-current="page">1</a>', false);
+        $filterResponse->assertSee('rel="next"', false);
+        $filterResponse->assertSee('Weiter zur nächsten Seite');
+        $filterResponse->assertDontSee('rel="prev"', false);
+        $filterResponse->assertSee('<title>'.e('Forum | '.config('app.name')).'</title>', false);
         $filterResponse->assertSee('Forum');
         $filterResponse->assertSee($this->prefix.'_thread');
         $filterResponse->assertSee($this->prefix.'_character');
@@ -897,6 +902,8 @@ class ForumModelTest extends TestCase
         $filterResponse->assertSee('Zum ersten ungelesenen Beitrag');
         $filterResponse->assertSee('/board/filter/date_last:1d/2', false);
         $filterResponse->assertDontSee('?page=2', false);
+        $this->get('/board/filter/date_last:1d/2')->assertOk()
+            ->assertSee('<title>'.e('Forum – Seite 2 | '.config('app.name')).'</title>', false);
 
         $legacyBoardResponse = $this->get('/board/view/'.$this->childBoardId);
 

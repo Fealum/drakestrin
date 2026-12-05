@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use App\Support\Seo;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -29,6 +30,7 @@ class MainLayout extends Component
         ?string $seoTitle = null,
         ?string $description = null,
         ?string $canonical = null,
+        ?LengthAwarePaginator $paginator = null,
     ) {
         $this->title = $title ?? 'Startseite';
         $this->altTitle = $altTitle ?? $this->title;
@@ -37,7 +39,10 @@ class MainLayout extends Component
         $this->noBreadcrumbs = $noBreadcrumbs ?? false;
         $route = request()->route()?->getName();
         $landing = Seo::LANDING_PAGES[$route] ?? null;
-        $this->seoTitle = $seoTitle ?? $landing[0] ?? $this->title.' | '.config('app.name');
+        $page = $paginator?->currentPage() ?? 1;
+        $pageSuffix = $page > 1 && $page <= $paginator->lastPage() ? ' – Seite '.$page : '';
+        $landingTitle = $pageSuffix === '' ? ($landing[0] ?? null) : null;
+        $this->seoTitle = $seoTitle ?? $landingTitle ?? $this->title.$pageSuffix.' | '.config('app.name');
         $this->description = $description ?? $landing[1] ?? null;
         $this->canonical = $canonical ?? ($landing ? Seo::url($route) : null);
     }

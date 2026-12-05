@@ -19,9 +19,8 @@
 #index-highlights {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-	gap: 1rem;
+	gap: var(--column-gap);
 	margin-top: 2rem;
-	max-width: 60rem;
 }
 
 #index-highlights-heading {

@@ -385,8 +385,13 @@ try {
         await page.locator('.composer-element-poll input[name$="[options][1]"]').fill('River');
         for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
             await page.setViewportSize(viewport);
-            await page.locator('.composer-element-poll').screenshot({ path: `/artifacts/composer-poll-editor-${viewport.width}.png` });
-            assert.ok(await page.locator('.composer-element-poll').evaluate((element) => element.scrollWidth <= element.clientWidth), 'Poll fields fit their block');
+            const poll = page.locator('.composer-element-poll');
+            const fields = poll.locator('.composer-element-fields');
+            assert.equal(await fields.evaluate(element => getComputedStyle(element).display), 'grid');
+            assert.equal(await fields.locator('fieldset').first().evaluate(element => getComputedStyle(element).marginTop), '0px');
+            assert.equal(await fields.locator('input[name$="[question]"]').evaluate(element => getComputedStyle(element).fontWeight), '700');
+            await poll.screenshot({ path: `/artifacts/composer-poll-editor-${viewport.width}.png` });
+            assert.ok(await poll.evaluate(element => element.scrollWidth <= element.clientWidth), 'Poll fields fit their block');
         }
         await page.setViewportSize({ width: 1440, height: 1100 });
         await command(() => page.locator('.composer-submit button[value="save"]').click());

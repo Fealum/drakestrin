@@ -1,6 +1,6 @@
 @inject('forumFormatter', 'App\Services\Board\ForumFormatter')
 
-<x-main-layout :title="$thread->name" css="thread"
+<x-main-layout :title="$thread->name" css="thread" :paginator="$posts"
     :description="\App\Support\Seo::descriptionFromHtml($forumFormatter->render($posts->first()?->messageText(), false), $thread->name.' im Forum von Drachenstein.')"
     :canonical="\App\Support\Seo::threadUrl($thread->id, $posts->currentPage())">
     <x-validation-errors />
@@ -33,7 +33,7 @@
         @endif
     </div>
 
-    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread), 'label' => 'Beitragsseiten oberhalb des Themas'])
+    <x-pagination :paginator="$posts" :base-url="route('thread.view', $thread)" label="Beitragsseiten oberhalb des Themas" />
 
     @forelse ($posts as $postNumber => $post)
         <x-forum-post :character="$post->character" :time="$post->time" :unread="$unreadPostIds->contains($post->id)" id="post{{ $post->id }}">
@@ -70,7 +70,7 @@
     <p>Keine Beiträge!</p>
     @endforelse
 
-    @include('board._pagination', ['paginator' => $posts, 'baseUrl' => route('thread.view', $thread), 'label' => 'Beitragsseiten unterhalb des Themas'])
+    <x-pagination :paginator="$posts" :base-url="route('thread.view', $thread)" label="Beitragsseiten unterhalb des Themas" />
 
     @if ($composerData)
         @include('draft.edit', $composerData)

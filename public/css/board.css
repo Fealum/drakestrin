@@ -3,14 +3,20 @@
 	display: none !important;
 }
 
-.forum-index {
-	display: grid;
-	grid-template-columns: minmax(0, 330px) minmax(0, 630px);
+#main-content {
+	container: forum-index / inline-size;
+}
+
+@container forum-index (inline-size > 58rem) {
+	.forum-index {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		column-gap: var(--column-gap);
+	}
 }
 
 #filter {
 	min-inline-size: 0;
-	padding-inline-end: 30px;
 	margin-block: .5rem 1rem;
 	font: 0.75em/1.25em Linux Biolinum;
 }
@@ -356,15 +362,6 @@ div.token-input-dropdown ul li em {
 
 div.token-input-dropdown ul li.token-input-selected-dropdown-item {
     background-color: #d0efa0;
-}
-
-@media (max-width: 60em) {
-	.forum-index { grid-template-columns: minmax(0, 1fr); }
-	#filter { padding-inline-end: 0; }
-}
-
-@media (max-width: 48rem) {
-	.forum-index { display: block; }
 }
 
 #threads > header {

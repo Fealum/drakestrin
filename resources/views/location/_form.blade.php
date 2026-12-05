@@ -1,10 +1,4 @@
-@if ($errors->any())
-<ul class="errors">
-    @foreach ($errors->all() as $error)
-    <li>{{ $error }}</li>
-    @endforeach
-</ul>
-@endif
+<x-validation-errors />
 
 @isset($parent)
 <p>
@@ -18,29 +12,25 @@
 @endisset
 
 @isset($parentOptions)
-<p>
-    <label for="parent">Gehört zu</label>
-    <select name="parent" id="parent" required>
+<x-form.field id="parent" label="Gehört zu">
+    <select {{ $component->controlAttributes() }} name="parent" required>
         @foreach ($parentOptions as $option)
         <option value="{{ $option['key'] }}" @selected(old('parent', $selectedParent ?? '') === $option['key'])>{{ $option['label'] }}</option>
         @endforeach
     </select>
-</p>
+</x-form.field>
 @endisset
 
-<p>
-    <label for="name">Name</label>
-    <input id="name" name="name" value="{{ old('name', $location->name ?? '') }}" required maxlength="255">
-</p>
+<x-form.field id="name" label="Name">
+    <input {{ $component->controlAttributes() }} name="name" type="text" value="{{ old('name', $location->name ?? '') }}" required maxlength="255">
+</x-form.field>
 
-<p>
-    <label for="description">Beschreibung</label>
-    <textarea id="description" name="description">{{ old('description', $location->description ?? '') }}</textarea>
-</p>
+<x-form.field id="description" label="Beschreibung">
+    <textarea {{ $component->controlAttributes() }} name="description">{{ old('description', $location->description ?? '') }}</textarea>
+</x-form.field>
 
-<p>
-    <label for="priority">Sortierung</label>
-    <input id="priority" name="priority" type="number" value="{{ old('priority', $location->priority ?? 0) }}">
-</p>
+<x-form.field id="priority" label="Sortierung">
+    <input {{ $component->controlAttributes() }} name="priority" type="number" value="{{ old('priority', $location->priority ?? 0) }}">
+</x-form.field>
 
-<input type="submit" value="{{ $submitLabel }}">
+<x-button type="submit">{{ $submitLabel }}</x-button>

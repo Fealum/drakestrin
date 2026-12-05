@@ -3,6 +3,45 @@ import { readFile } from 'node:fs/promises';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fixture = JSON.parse(await readFile(new URL('../../storage/app/testing/company-browser.json', import.meta.url)));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
+
+async function checkFormFields(page, width) {
+    for (const [kind, url] of Object.entries({ company: `/company/edit/${fixture.company}`, location: `/location/edit/${fixture.location}` })) {
+        const response = await page.goto(url);
+        assert.ok(response?.ok(), `${kind} edit form loads`);
+        const form = page.locator('form.form-fields');
+        const name = form.getByLabel('Name', { exact: true });
+        const label = await form.locator('label[for="name"]').boundingBox();
+        const input = await name.boundingBox();
+        if (width === 1440) {
+            assert.ok(input.x >= label.x + label.width - 1, 'short fields sit next to labels in a wide form');
+        } else {
+            assert.ok(Math.abs(input.x - label.x) <= 1 && input.y >= label.y + label.height - 1, 'fields stack below labels in a narrow form');
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        if (kind === 'company') {
+            const sector = form.getByLabel('Wirtschaftszweig');
+            assert.ok(await sector.isDisabled());
+            assert.equal(await sector.getAttribute('aria-describedby'), 'sector-hint');
+            assert.equal(await form.locator('input[name="sector"][type="hidden"]').inputValue(), await sector.inputValue());
+        }
+        if (width === 390) {
+            const description = form.getByLabel('Beschreibung');
+            const border = await name.evaluate(input => getComputedStyle(input).borderTopColor);
+            await name.fill('');
+            await description.fill('Text vor dem Speichern');
+            await form.evaluate(element => { element.noValidate = true; });
+            await Promise.all([page.waitForNavigation(), form.getByRole('button', { name: /speichern/i }).click()]);
+            assert.equal(await name.getAttribute('aria-invalid'), 'true');
+            assert.equal(await name.getAttribute('aria-describedby'), 'name-error');
+            assert.notEqual(await name.evaluate(input => getComputedStyle(input).borderTopColor), border);
+            assert.ok(await form.locator('#name-error').isVisible());
+            assert.ok(await form.getByRole('alert').isVisible());
+            assert.equal(await description.inputValue(), 'Text vor dem Speichern');
+        }
+        await form.screenshot({ path: `/artifacts/${kind}-form-${width}.png` });
+    }
+}
+
 try {
     for (const javaScriptEnabled of [false, true]) {
         const context = await browser.newContext({ javaScriptEnabled, baseURL: process.env.BROWSER_BASE_URL || 'http://test-web:8001' });
@@ -16,7 +55,27 @@ try {
         await Promise.all([page.waitForNavigation(), page.locator('#userbar input[type="submit"]').click()]);
         for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 1000 });
+            if (!javaScriptEnabled) await checkFormFields(page, width);
             await page.goto('/company/view/' + fixture.company);
+            const inventory = page.locator(`#site-${fixture.site} .company-inventory-columns`);
+            const stockLists = inventory.locator('.company-inventory');
+            assert.equal(await stockLists.count(), 3);
+            assert.equal(await inventory.locator('.company-inventory-row').count(), 3);
+            if (width === 1440) {
+                await inventory.locator('section > small').first().evaluate(description => {
+                    description.textContent += ' Die Produktionsgüter werden von den Beschäftigten des jeweiligen Standorts für laufende Aufträge verwendet.';
+                });
+                const listTops = await stockLists.evaluateAll(lists => lists.map(list => list.getBoundingClientRect().top));
+                assert.ok(Math.max(...listTops) - Math.min(...listTops) <= 1, 'inventory lists align below descriptions of different lengths');
+            } else {
+                const columnBounds = await inventory.locator(':scope > section').evaluateAll(sections => sections.map(section => {
+                    const { x, top, bottom } = section.getBoundingClientRect();
+                    return { x, top, bottom };
+                }));
+                assert.ok(columnBounds.every((section, index) => section.x === columnBounds[0].x
+                    && (index === 0 || section.top >= columnBounds[index - 1].bottom)), 'inventory columns stack on mobile');
+            }
+            await inventory.screenshot({ path: `/artifacts/company-inventory-${width}-${javaScriptEnabled}.png` });
             assert.equal(await page.locator('.company-people > ol').count(), 0);
             const people = page.locator('#company-people > section > ul > li');
             assert.equal(await people.count(), 4);

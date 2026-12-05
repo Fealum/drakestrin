@@ -2,6 +2,7 @@
 
 use App\Models\Economy\Company;
 use App\Models\Economy\CompanyWorker;
+use App\Models\Economy\Inventory;
 use App\Models\Economy\Labour;
 use App\Models\Economy\LabourActive;
 use App\Models\Economy\ProductionRun;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Models\User\Character;
 use App\Services\Economy\SiteEventRecorder;
 use App\Services\Economy\WorkCalendar;
+use App\Support\InventoryStockState;
 use App\Support\PermissionEntityType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -28,7 +30,9 @@ if (($argv[1] ?? '') === 'cleanup') {
     if (File::exists($path)) {
         $fixture = json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR);
         $userIds = [$fixture['user'], $fixture['other_user']];
+        DB::table('permissions')->where('recipient_type', PermissionEntityType::USER->value)->whereIn('recipient_id', $userIds)->delete();
         $siteIds = DB::table('company_sites')->where('company_id', $fixture['company'])->pluck('id');
+        DB::table('inventories')->where('owner_type', PermissionEntityType::COMPANY_SITE->value)->whereIn('owner_id', $siteIds)->delete();
         DB::table('production_runs')->where('company_id', $fixture['company'])->delete();
         $workers = DB::table('company_workers')->where('company_id', $fixture['company'])->pluck('id');
         DB::table('labour_actives')->whereIn('company_worker_id', $workers)->delete();
@@ -58,6 +62,11 @@ DB::transaction(function () use ($path) {
     $character = Character::factory()->create(['user_id' => $user->id, 'name' => 'Veuxin ent Drakestrin-Rumata']);
     $territory = Territory::firstOrFail();
     $location = Location::factory()->create(['created_by_user_id' => $user->id, 'parent_type' => PermissionEntityType::TERRITORY->value, 'parent_id' => $territory->id]);
+    DB::table('permissions')->insert([
+        'recipient_type' => PermissionEntityType::USER->value, 'recipient_id' => $user->id,
+        'subject_type' => PermissionEntityType::LOCATION->value, 'subject_id' => $location->id,
+        'permit_id' => DB::table('permits')->where('name', 'editlocation')->value('id'), 'value' => 1,
+    ]);
     $company = Company::create(['name' => 'Forstamt Browserprüfung', 'type' => 2, 'description' => 'Betriebsübersicht', 'territory_id' => $territory->id, 'thread_id' => 0, 'volksgeld' => 0]);
     $company->owners()->create(['character_id' => $character->id]);
     foreach (['Arthur von Hochwald', 'Euphemia da Rumata-Drakestrin'] as $name) {
@@ -68,6 +77,12 @@ DB::transaction(function () use ($path) {
     $siteCharacter = Character::factory()->create(['user_id' => $otherUser->id, 'name' => 'Lene von der Browserforsterei']);
     $company->representatives()->create(['character_id' => $manager->id, 'role' => 'manager', 'appointed_by_user_id' => $user->id]);
     $site = $company->sites()->create(['name' => 'Hauptstandort', 'location_id' => $location->id]);
+    foreach ([InventoryStockState::PRODUCTION->value, InventoryStockState::RESERVED->value, 100] as $wear) {
+        Inventory::create([
+            'item_id' => 1, 'stack' => 8192, 'wear' => $wear, 'owner_type' => PermissionEntityType::COMPANY_SITE,
+            'owner_id' => $site->id, 'timelastvalue' => 0, 'data' => '',
+        ]);
+    }
     $company->update(['headquarters_site_id' => $site->id]);
     $second = $company->sites()->create(['name' => 'Sägewerk', 'location_id' => null]);
     $site->schedules()->create(['effective_date' => '2000-01-01', 'start_hour' => 8, 'created_at' => now()->timestamp]);

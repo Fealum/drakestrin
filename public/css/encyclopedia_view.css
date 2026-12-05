@@ -1,5 +1,6 @@
 @layer pages {
 .encyclopedia-article {
+	max-inline-size: var(--reading-width);
 	padding-block-start: .5rem;
 }
 

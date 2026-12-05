@@ -46,6 +46,11 @@ if (File::exists($path)) {
 }
 $user = User::factory()->create(['name' => 'Composer Browser Test', 'email' => 'composer-browser@example.test', 'password' => Hash::make('browser-test-only')]);
 DB::table('group_user')->insert(['user_id' => $user->id, 'group_id' => 2]);
+DB::table('permissions')->insert([
+    'recipient_type' => PermissionEntityType::USER->value, 'recipient_id' => $user->id,
+    'subject_type' => PermissionEntityType::USER->value, 'subject_id' => $user->id,
+    'permit_id' => DB::table('permits')->where('name', 'createcharacter')->value('id'), 'value' => 1,
+]);
 $character = Character::factory()->create(['user_id' => $user->id, 'name' => 'Browser First']);
 $other = Character::factory()->create(['user_id' => $user->id, 'name' => 'Browser Second']);
 $board = Board::factory()->create(['name' => 'Composer Browser Test', 'parent_id' => 0]);

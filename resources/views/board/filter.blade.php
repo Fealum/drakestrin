@@ -1,4 +1,4 @@
-<x-main-layout :title="$boardTitle" css="board" :description="$boardDescription" :canonical="$boardCanonical">
+<x-main-layout :title="$boardTitle" css="board" :description="$boardDescription" :canonical="$boardCanonical" :paginator="$threads">
     <x-slot:js>
         <script>
             window.boardPersonFilter = function ({ endpoint, initialItems, initialIds }) {
@@ -151,9 +151,9 @@
 
         @if ($threads->isNotEmpty())
         <p>{{ number_format($threads->total(), 0, ',', '.') }} {{ $threads->total() === 1 ? 'Ergebnis' : 'Ergebnisse' }}</p>
-        @include('board._pagination', ['paginator' => $threads, 'label' => 'Themenseiten oberhalb der Liste', 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
+        <x-pagination :paginator="$threads" label="Themenseiten oberhalb der Liste" :base-url="route('board.filter', ['filter' => $filter])" :first-page-url="$filter ? null : route('board')" />
         @include('board._thread-list', ['threads' => $threads, 'unreadThreadIds' => $unreadThreadIds, 'firstUnreadPosts' => $firstUnreadPosts])
-        @include('board._pagination', ['paginator' => $threads, 'label' => 'Themenseiten unterhalb der Liste', 'baseUrl' => route('board.filter', ['filter' => $filter]), 'firstPageUrl' => $filter ? null : route('board')])
+        <x-pagination :paginator="$threads" label="Themenseiten unterhalb der Liste" :base-url="route('board.filter', ['filter' => $filter])" :first-page-url="$filter ? null : route('board')" />
         @else
         <p>Keine Themen gefunden!</p>
         @endif

@@ -1,5 +1,5 @@
 @inject('forumFormatter', 'App\Services\Board\ForumFormatter')
-<x-main-layout :title="$character->name" css="user_id">
+<x-main-layout :title="$character->name" css="user_id" :paginator="$transfers">
     @if ($character->avatar)
     <x-avatar :subject="$character" size="full" />
     @endif

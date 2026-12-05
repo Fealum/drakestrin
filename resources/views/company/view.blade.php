@@ -1,4 +1,4 @@
-<x-main-layout :title="$company->name" css="company_view">
+<x-main-layout :title="$company->name" css="company_view" :paginator="$transfers">
     @push('scripts')
     <script defer src="{{ asset('js/company-site-navigation.js') }}"></script>
     @endpush

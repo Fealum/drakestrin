@@ -1,4 +1,4 @@
-<x-main-layout title="Mitglieder" css="user">
+<x-main-layout title="Mitglieder" css="user" :paginator="$users">
     @push('scripts')
     <script defer src="{{ asset('js/character-list.js') }}"></script>
     @endpush
@@ -13,7 +13,7 @@
     </p>
 
     <h2 class="section-heading">Ergebnisse</h2>
-    @include('board._pagination', ['paginator' => $users, 'baseUrl' => route('user.viewall', ['order' => $order])])
+    <x-pagination :paginator="$users" :base-url="route('user.viewall', ['order' => $order])" label="Mitgliederseiten oberhalb der Liste" />
     <ol class="users">
         @foreach ($users as $user)
         <li>
@@ -42,5 +42,5 @@
         </li>
         @endforeach
     </ol>
-    @include('board._pagination', ['paginator' => $users, 'baseUrl' => route('user.viewall', ['order' => $order])])
+    <x-pagination :paginator="$users" :base-url="route('user.viewall', ['order' => $order])" label="Mitgliederseiten unterhalb der Liste" />
 </x-main-layout>

@@ -27,10 +27,13 @@ form[name="createcharacter"] > fieldset > legend > label {
     max-width: 100%;
 }
 
+fieldset:has(> .background-picker) {
+    container: character-background / inline-size;
+}
+
 .background-picker {
     display: grid;
-    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
-    grid-template-rows: repeat(var(--choice-count), auto);
+    grid-template-columns: minmax(0, 1fr);
     gap: .25rem .85rem;
     margin-top: .35rem;
 }
@@ -77,9 +80,9 @@ form[name="createcharacter"] > fieldset > legend > label {
 
 .background-picker-description {
     display: none;
-    grid-column: 2;
-    grid-row: 1 / -1;
+    grid-column: 1;
     align-self: start;
+    margin-block-start: .35rem;
     padding: .65rem .85rem;
     background: #f5f4ed;
 }
@@ -102,15 +105,15 @@ form[name="createcharacter"] > fieldset > legend > label {
     display: none;
 }
 
-@media (max-width: 40rem) {
+@container character-background (inline-size > 36rem) {
     .background-picker {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: none;
+        grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+        grid-template-rows: repeat(var(--choice-count), auto);
     }
 
     .background-picker-description {
-        grid-column: 1;
-        grid-row: auto;
-        margin-top: .35rem;
+        grid-column: 2;
+        grid-row: 1 / -1;
+        margin-block-start: 0;
     }
 }

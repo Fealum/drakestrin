@@ -1,7 +1,7 @@
-<x-main-layout :title="'Gruppe »'.$group->name.'«'" css="group_view">
+<x-main-layout :title="'Gruppe »'.$group->name.'«'" css="group_view" :paginator="$users">
     @if ($users->count() > 0)
     <h3>Mitglieder</h3>
-    @include('board._pagination', ['paginator' => $users, 'baseUrl' => route('group.view', $group)])
+    <x-pagination :paginator="$users" :base-url="route('group.view', $group)" label="Seiten der Gruppenmitglieder oberhalb der Liste" />
     <ol class="users">
         @foreach ($users as $user)
         <li>
@@ -28,6 +28,6 @@
         </li>
         @endforeach
     </ol>
-    @include('board._pagination', ['paginator' => $users, 'baseUrl' => route('group.view', $group)])
+    <x-pagination :paginator="$users" :base-url="route('group.view', $group)" label="Seiten der Gruppenmitglieder unterhalb der Liste" />
     @endif
 </x-main-layout>

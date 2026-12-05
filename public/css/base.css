@@ -25,6 +25,11 @@ body {
 	margin-bottom: 0em;
 }
 
+#page-title {
+	font-size: var(--font-size-page-title);
+	text-wrap: balance;
+}
+
 h3, h4, .section-heading {
 	color: var(--color-red);
 	padding-top: 1rem;

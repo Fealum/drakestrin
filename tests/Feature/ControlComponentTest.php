@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class ControlComponentTest extends TestCase
@@ -119,10 +122,99 @@ class ControlComponentTest extends TestCase
         $this->assertSame(0, $details->getElementsByTagName('dialog')->length);
     }
 
-    private function element(string $template, string $query): DOMElement
+    public function test_pagination_shows_a_compact_window_and_keeps_query_parameters(): void
+    {
+        $paginator = (new LengthAwarePaginator([], 2000, 20, 50, ['path' => '/transfers', 'pageName' => 'transfers']))
+            ->appends(['filter' => 'production', 'history_snapshot' => 'snapshot']);
+        $nav = $this->element('<x-pagination :paginator="$paginator" label="Transaktionsseiten" />', '//nav', compact('paginator'));
+        $xpath = new DOMXPath($nav->ownerDocument);
+        $this->assertSame('Transaktionsseiten', $nav->getAttribute('aria-label'));
+        $this->assertSame(['1', '49', '50', '51', '100'], array_map(
+            fn (DOMElement $link) => trim($link->textContent),
+            iterator_to_array($xpath->query('.//a[not(@rel)]', $nav)),
+        ));
+        $this->assertSame(2, $xpath->query('.//li[span[@aria-hidden="true"]]', $nav)->length);
+        $this->assertSame('Seite 50', $xpath->query('.//a[@aria-current="page"]', $nav)->item(0)->getAttribute('aria-label'));
+
+        $next = $xpath->query('.//a[@rel="next"]', $nav)->item(0);
+        $this->assertSame('fa fa-chevron-right', $next->getElementsByTagName('span')->item(0)->getAttribute('class'));
+        $this->assertSame('Weiter zur nächsten Seite', trim($next->textContent));
+        parse_str(parse_url($next->getAttribute('href'), PHP_URL_QUERY), $query);
+        $this->assertSame(['filter' => 'production', 'history_snapshot' => 'snapshot', 'transfers' => '51'], $query);
+    }
+
+    public function test_pagination_preserves_path_urls_and_the_special_first_page(): void
+    {
+        $paginator = new LengthAwarePaginator([], 40, 20, 2);
+        $nav = $this->element(
+            '<x-pagination :paginator="$paginator" label="Themenseiten" base-url="/board/filter" first-page-url="/board" />',
+            '//nav',
+            compact('paginator'),
+        );
+        $xpath = new DOMXPath($nav->ownerDocument);
+        $previous = $xpath->query('.//a[@rel="prev"]', $nav)->item(0);
+        $this->assertSame('/board', $previous->getAttribute('href'));
+        $this->assertSame('fa fa-chevron-left', $previous->getElementsByTagName('span')->item(0)->getAttribute('class'));
+        $this->assertSame('Zurück zur vorherigen Seite', trim($previous->textContent));
+        $this->assertSame('/board/filter/2', $xpath->query('.//a[@aria-current="page"]', $nav)->item(0)->getAttribute('href'));
+        $this->assertSame(0, $xpath->query('.//a[@rel="next"]', $nav)->length);
+    }
+
+    public function test_pagination_is_hidden_when_all_results_fit_on_one_page(): void
+    {
+        $paginator = new LengthAwarePaginator([], 3, 20, 1);
+
+        $this->assertSame('', trim(Blade::render('<x-pagination :paginator="$paginator" label="Seiten" />', compact('paginator'))));
+    }
+
+    public function test_form_field_links_the_control_to_its_hint_and_validation_error(): void
+    {
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag([
+            'sector' => ['Wähle einen Wirtschaftszweig.'],
+        ]))]);
+
+        $field = $this->element(
+            '<x-form.field id="company-sector" label="Wirtschaftszweig" hint="Wähle den passenden Zweig." error-key="sector">'
+            .'<select {{ $component->controlAttributes() }} name="sector"><option value="2">Handwerk</option></select>'
+            .'</x-form.field>',
+            '//p',
+        );
+
+        $select = $field->getElementsByTagName('select')->item(0);
+        $this->assertSame('company-sector', $field->getElementsByTagName('label')->item(0)->getAttribute('for'));
+        $this->assertSame('company-sector', $select->getAttribute('id'));
+        $this->assertSame('sector', $select->getAttribute('name'));
+        $this->assertSame('true', $select->getAttribute('aria-invalid'));
+        $this->assertSame('company-sector-hint company-sector-error', $select->getAttribute('aria-describedby'));
+        $this->assertSame('company-sector-hint', $field->getElementsByTagName('small')->item(0)->getAttribute('id'));
+        $this->assertSame('company-sector-error', $field->getElementsByTagName('span')->item(0)->getAttribute('id'));
+        $this->assertStringContainsString('Wähle einen Wirtschaftszweig.', $field->textContent);
+    }
+
+    public function test_textinput_keeps_native_attributes_and_existing_descriptions(): void
+    {
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag([
+            'email' => ['Prüfe deine E-Mail-Adresse.'],
+        ]))]);
+
+        $field = $this->element(
+            '<x-textinput formname="login" inputname="email" displayname="E-Mail" type="email" id="login-email" autocomplete="email" aria-describedby="email-help" :required="true" />',
+            '//p',
+        );
+        $input = $field->getElementsByTagName('input')->item(0);
+
+        $this->assertSame('login-email', $input->getAttribute('id'));
+        $this->assertSame('login-email', $field->getElementsByTagName('label')->item(0)->getAttribute('for'));
+        $this->assertSame('email', $input->getAttribute('name'));
+        $this->assertSame('email', $input->getAttribute('autocomplete'));
+        $this->assertTrue($input->hasAttribute('required'));
+        $this->assertSame('email-help login-email-error', $input->getAttribute('aria-describedby'));
+    }
+
+    private function element(string $template, string $query, array $data = []): DOMElement
     {
         $document = new DOMDocument;
-        @$document->loadHTML('<?xml encoding="utf-8" ?>'.Blade::render($template));
+        @$document->loadHTML('<?xml encoding="utf-8" ?>'.Blade::render($template, $data));
         $element = (new DOMXPath($document))->query($query)->item(0);
         $this->assertInstanceOf(DOMElement::class, $element);
 
