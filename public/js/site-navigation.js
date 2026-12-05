@@ -1,4 +1,6 @@
 (() => {
+    document.documentElement.classList.replace('no-js', 'js');
+
     const disclosures = [...document.querySelectorAll('a[data-disclosure]')].map(link => {
         const panel = document.getElementById(link.hash.slice(1));
         const closer = panel.querySelector('[data-disclosure-close]');

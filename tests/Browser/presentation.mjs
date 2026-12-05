@@ -42,7 +42,7 @@ async function open(page, url) {
         }
         const article = document.querySelector('#index-article');
         if (article) {
-            article.querySelector('h2 a').textContent = 'Verfassung des Kaiserreichs Drachenstein';
+            article.querySelector('a').textContent = 'Verfassung des Kaiserreichs Drachenstein';
             article.querySelector('p').textContent = 'Präambel und Grundlagen des Kaiserreichs.';
         }
         await document.fonts.ready;

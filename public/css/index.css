@@ -12,12 +12,21 @@
 	padding: 0em 0.05em 0em 0;
 }
 
+.index-text-link {
+	text-decoration: underline;
+}
+
 #index-highlights {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 	gap: 1rem;
 	margin-top: 2rem;
 	max-width: 60rem;
+}
+
+#index-highlights-heading {
+	grid-column: 1 / -1;
+	margin: 0;
 }
 
 #index-highlights > section {
@@ -28,6 +37,7 @@
 
 #index-news img {
 	max-width: 100%;
+	height: auto;
 }
 
 #index-news > img + p {
@@ -39,17 +49,20 @@
 	text-align: center;
 }
 
-#index-word > a {
+#index-word h3 {
+	padding: 0 0 0.2em;
 	font: 2.5rem/1.1 Georgia;
-	color: #464646;
 	font-style: italic;
-	display: block;
 	overflow-wrap: anywhere;
-	padding-bottom: 0.2em;
+}
+
+#index-word h3 a {
+	color: #464646;
+	display: block;
 	transition: color .7s;
 }
 
-#index-word > a:hover {
+#index-word h3 a:hover {
 	background: none;
 	color: black;
 }
@@ -58,8 +71,9 @@
 	line-height: 1em;
 }
 
-#index-article h2 {
+#index-article h3 {
 	margin: 0 0 .5rem;
+	padding: 0;
 	font: 1.375rem/1.2 Georgia, serif;
 	overflow-wrap: anywhere;
 }

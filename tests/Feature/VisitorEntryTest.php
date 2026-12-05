@@ -114,6 +114,7 @@ class VisitorEntryTest extends TestCase
             $topic = '/draft/topic/89?character='.$character->id;
             $ordinaryBoards = $this->get('/draft/topic')->assertOk()->viewData('boards')->pluck('id')->all();
             $this->get($topic)->assertOk()->assertDontSee('Vorgeschlagene Spielorte')->assertDontSee('Weitere Foren anzeigen')
+                ->assertSeeInOrder(['htmx.min.js?v=', 'post-composer.js?v=', 'alpine.min.js?v='], false)
                 ->assertSee('<option value="89" selected>Grifftens Taverne</option>', false)
                 ->assertSee('>Marktschreier</option>', false)
                 ->assertSee('>Arldroy</option>', false)

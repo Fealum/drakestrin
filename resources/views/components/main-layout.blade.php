@@ -1,3 +1,7 @@
+@use('App\Support\PublicAsset')
+@use('App\Support\Seo')
+@use('Illuminate\Support\Js')
+@php($isHomepage = request()->routeIs('index'))
 <!DOCTYPE html>
 <html lang="de" class="no-js">
 <head>
@@ -13,28 +17,34 @@
 	<link rel="canonical" href="{{ $canonical }}" />
 	@endif
 
-	<script>
-		document.documentElement.classList.remove('no-js');
-		document.documentElement.classList.add('js');
-	</script>
-	<script defer src="{{ asset('js/htmx.min.js') }}"></script>
-	<script defer src="{{ asset('js/post-composer.js') }}"></script>
-	<script defer src="{{ asset('js/disclosure-dialog.js') }}"></script>
-	<script defer src="{{ asset('js/site-navigation.js') }}"></script>
-	<script defer src="{{ asset('js/alpine.min.js') }}"></script>
-	<script>
-		document.addEventListener('htmx:configRequest', function (event) {
-			event.detail.headers['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').content;
-		});
-	</script>
+	@if ($isHomepage)
+	<meta property="og:type" content="website">
+	<meta property="og:locale" content="de_DE">
+	<meta property="og:site_name" content="{{ config('app.name') }}">
+	<meta property="og:title" content="{{ $seoTitle }}">
+	<meta property="og:description" content="{{ $description }}">
+	<meta property="og:url" content="{{ $canonical }}">
+	<meta property="og:image" content="{{ PublicAsset::url('css/img/drachenstein-preview.jpg') }}">
+	<meta property="og:image:type" content="image/jpeg">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="Wappen und Schriftzug des Kaiserreichs Drachenstein">
+	<script type="application/ld+json">{!! Js::encode(Seo::websiteSchema(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+	@endif
 
-	<link rel="stylesheet" href="{{ asset('css/site.css') }}" />
+	<script defer src="{{ PublicAsset::url('js/site-navigation.js') }}"></script>
+	@stack('feature-scripts')
+	@unless ($isHomepage)
+	<script defer src="{{ PublicAsset::url('js/alpine.min.js') }}"></script>
+	@endunless
+
+	<link rel="stylesheet" href="{{ PublicAsset::url('css/site.css') }}" />
 	@if ($css)
-	<link rel="stylesheet" href="{{ asset('css/'.$css.'.css') }}" />
+	<link rel="stylesheet" href="{{ PublicAsset::url('css/'.$css.'.css') }}" />
 	@endif
 	@stack('styles')
 
-	<link rel="icon" href="{{ asset('css/img/favicon.ico') }}" type="image/x-icon" />
+	<link rel="icon" href="{{ PublicAsset::url('css/img/favicon.ico') }}" type="image/x-icon" />
 {{ $js ?? '' }}
 </head>
 <body>
@@ -68,7 +78,7 @@
                 Sali Vuz,<br />{{ auth()->user()->name }}!
 			@else
 				<form action="{{ route('log.in') }}" method="post">
-					@csrf
+						<input type="hidden" name="_token" value="{{ csrf_token() }}">
 					<label for="login-email" class="visually-hidden">E-Mail-Adresse</label>
 					<input id="login-email" type="email" name="email" maxlength="85" placeholder="Email" autocomplete="username" required>
 					<label for="login-password" class="visually-hidden">Passwort</label>

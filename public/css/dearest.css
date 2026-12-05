@@ -1,10 +1,7 @@
 @font-face {
     font-family: 'Dearest';
-    src: url('fonts/dearest.eot');
-    src: url('fonts/dearest.eot?#iefix') format('embedded-opentype'),
-         url('fonts/dearest.woff2') format('woff2'),
-         url('fonts/dearest.woff') format('woff'),
-         url('fonts/dearest.ttf') format('truetype');
+    src: url('fonts/dearest.woff2?v=a9c36f974cd4e249') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }

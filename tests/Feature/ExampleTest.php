@@ -19,6 +19,15 @@ class ExampleTest extends TestCase
         $response->assertSee('Seit 2003 schreiben wir gemeinsam an der Geschichte dieser Welt.');
         $response->assertSee('Das Kaiserreich entdecken');
         $response->assertDontSee('Beiträge in den letzten 24 Stunden');
+        $response->assertSee('href="https://de.wikipedia.org/wiki/Virtuelle_Nation">Mikronation</a>', false);
+        $response->assertSee('name="_token" value="'.csrf_token().'">', false);
+        $response->assertSee('property="og:description"', false);
+        $response->assertSee('property="og:image"', false);
+        $response->assertSee('"@type":"WebSite"', false);
+        $response->assertSeeInOrder(['<h1 id="page-title">Sali Vuz,', '<h2 id="index-highlights-heading">Aus Drachenstein</h2>', '<h3 class="visually-hidden">Eksnor</h3>'], false);
+        $response->assertSee('site-navigation.js?v=', false);
+        $response->assertDontSee('post-composer.js', false);
+        $response->assertDontSee('alpine.min.js', false);
         $response->assertSee('id="index-article"', false);
         $teaser = $response->viewData('articleTeaser');
         $response->assertSee(route('encyclopedia.view', $teaser->page), false);

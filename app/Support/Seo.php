@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 class Seo
 {
     public const LANDING_PAGES = [
-        'index' => ['Drachenstein – Fantasy-Forenrollenspiel und Mikronation', 'Schreibe das Leben Deines Charakters in einem deutschsprachigen Fantasy-Forenrollenspiel und gestalte Politik, Wirtschaft und Alltag des Kaiserreichs Drachenstein mit.'],
+        'index' => ['Drachenstein – Fantasy-Forenrollenspiel und Mikronation', 'Drachenstein ist ein deutschsprachiges Fantasy-Forenrollenspiel und eine Mikronation. Erschaffe Deinen Charakter und gestalte das Kaiserreich mit.'],
         'register' => ['Mitspielen | Kaiserreich Drachenstein', 'Lerne an einer kurzen Szene, wie das schriftliche Rollenspiel in Drachenstein funktioniert, und beginne die Anmeldung für Deinen ersten Charakter.'],
         'board' => ['Forum | Kaiserreich Drachenstein', 'Lies gemeinsam geschriebene Szenen und Diskussionen aus dem Kaiserreich Drachenstein und durchsuche das Forum nach Themen und Beiträgen.'],
         'encyclopedia' => ['Kompendium | Kaiserreich Drachenstein', 'Entdecke Völker, Geschichte, Kultur, Provinzen und Staatsaufbau im Kompendium des Kaiserreichs Drachenstein.'],
@@ -20,6 +20,18 @@ class Seo
     public static function url(string $route, mixed $parameters = []): string
     {
         return rtrim(config('app.url'), '/') . route($route, $parameters, absolute: false);
+    }
+
+    public static function websiteSchema(): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => config('app.name'),
+            'alternateName' => 'Drachenstein',
+            'url' => self::url('index'),
+            'inLanguage' => 'de',
+        ];
     }
 
     public static function indexingEnabled(): bool

@@ -1,3 +1,7 @@
+document.addEventListener('htmx:configRequest', event => {
+    event.detail.headers['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').content;
+});
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('locationPicker', () => ({
         status: '', timer: null, controller: null,

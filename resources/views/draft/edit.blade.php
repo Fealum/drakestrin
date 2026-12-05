@@ -1,3 +1,8 @@
+@pushOnce('feature-scripts')
+    <script defer src="{{ \App\Support\PublicAsset::url('js/htmx.min.js') }}"></script>
+    <script defer src="{{ \App\Support\PublicAsset::url('js/post-composer.js') }}"></script>
+@endPushOnce
+
 @php($selectedCharacter = old('character', $draft->characterSelection() ?? ($characters->isEmpty() && $canCreateCharacter ? 'new' : null)))
 @php($selectedCharacterId = is_numeric($selectedCharacter) ? (int) $selectedCharacter : null)
 @php($selectedCharacterModel = $characters->firstWhere('id', $selectedCharacterId))
