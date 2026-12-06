@@ -27,7 +27,7 @@ class UserReadTest extends TestCase
         parent::setUp();
 
         $this->prefix = '000_ct_user_' . substr(str_replace('.', '_', uniqid('', true)), 0, 8);
-        $this->timestamp = now()->subDays(10)->timestamp;
+        $this->timestamp = now()->timestamp - 10 * 86400;
 
         $this->viewerId = DB::table('users')->insertGetId([
             'name' => $this->prefix . '_viewer',
@@ -119,6 +119,7 @@ class UserReadTest extends TestCase
         $response->assertSee('Sortieren');
         $response->assertSee('/user/viewall/postsperday,d;name,d', false);
         $response->assertSee($this->prefix . '_member');
+        $response->assertSee('(1,20 / Tag)');
         $response->assertSee('/user/view/' . $this->userId, false);
         $response->assertSee('/user/character/' . $this->characterId, false);
         $response->assertSee('/board/filter/user_contains:' . $this->userId, false);
@@ -135,6 +136,7 @@ class UserReadTest extends TestCase
         $response->assertOk();
         $response->assertSee($this->prefix . '_profile');
         $response->assertSee('Aktivität');
+        $response->assertSee('<em>Beiträge pro Tag:</em> 1,20', false);
         $response->assertSee('Gruppen');
         $response->assertSee('/group/view/2', false);
         $response->assertSee('/board/filter/user_contains:' . $this->userId, false);
@@ -152,6 +154,7 @@ class UserReadTest extends TestCase
         $response->assertSee('Gruppe');
         $response->assertSee('Mitglieder');
         $response->assertSee($this->prefix . '_member');
+        $response->assertSee('(1,20 / Tag)');
         $response->assertSee('/user/view/' . $this->userId, false);
         $response->assertSee('/user/character/' . $this->characterId, false);
         $response->assertDontSee('?page=', false);
@@ -166,6 +169,7 @@ class UserReadTest extends TestCase
         $response->assertSee('Übergeordneter Nutzer');
         $response->assertSee('/user/view/' . $this->userId, false);
         $response->assertSee('/board/filter/char_contains:' . $this->characterId, false);
+        $response->assertSee('<em>Beiträge pro Tag:</em> 0,70', false);
         $response->assertSee($this->prefix . '_char_interests');
         $response->assertSee($this->prefix . '_char_work');
     }

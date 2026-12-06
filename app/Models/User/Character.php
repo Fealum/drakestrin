@@ -126,7 +126,7 @@ class Character extends Model
 
     public function postsPerDay(): float
     {
-        $days = max(1, now()->diffInSeconds($this->regdate ?: now()) / 86400);
+        $days = max(1, ($this->regdate?->diffInSeconds(now()) ?? 0) / 86400);
 
         return ($this->post_count ?? 0) / $days;
     }
