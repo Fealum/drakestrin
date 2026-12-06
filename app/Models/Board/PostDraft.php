@@ -4,6 +4,7 @@ namespace App\Models\Board;
 
 use App\Models\User;
 use App\Models\User\Character;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -39,6 +40,23 @@ class PostDraft extends Model
     public function character(): BelongsTo
     {
         return $this->belongsTo(Character::class);
+    }
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        return $query->where('user_id', $user->id);
+    }
+
+    public function displayTitle(): string
+    {
+        return $this->thread?->name ?? (filled($this->title) ? $this->title : 'Neues Thema');
+    }
+
+    public function resumeUrl(): string
+    {
+        return $this->thread
+            ? route('thread.view', ['thread' => $this->thread, 'page' => 'last']).'#post-composer'
+            : route('draft.edit', $this);
     }
 
     public function characterSelection(): int|string|null

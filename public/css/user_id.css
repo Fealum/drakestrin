@@ -51,6 +51,7 @@ main img {
 	text-align: left;
 	font-size: 1em;
 	padding-top: 0;
+	max-inline-size: min(80%, var(--reading-width));
 }
 
 #user_characters {

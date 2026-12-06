@@ -120,7 +120,8 @@ class VisitorEntryTest extends TestCase
                 ->assertSee('>Arldroy</option>', false)
                 ->assertViewHas('draft', fn ($draft) => $draft->character_id === $character->id && $draft->board_id === 89)
                 ->assertViewHas('boards', fn ($boards) => $boards->pluck('id')->all() === $ordinaryBoards);
-            $this->get('/')->assertOk()->assertSeeInOrder(['Zum Forum', 'Entwürfe', 'Abonnements'])->assertDontSee('Ersten Charakter erstellen');
+            $this->get('/')->assertOk()->assertSeeInOrder(['Abonnierte Themen', 'Alle Abonnements', 'Alle Entwürfe', 'Alle Konversationen'])
+                ->assertDontSee('Ersten Charakter erstellen');
         } finally {
             if ($failedUserId !== null) {
                 DB::table('group_user')->where('user_id', $failedUserId)->delete();

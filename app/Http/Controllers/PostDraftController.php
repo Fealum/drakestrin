@@ -38,9 +38,9 @@ class PostDraftController extends Controller
     public function index(Request $request): View
     {
         $drafts = PostDraft::query()->with(['thread.board', 'board'])
-            ->where('user_id', $request->user()->id)->latest('updated_at')->get();
+            ->forUser($request->user())->latest('updated_at')->get();
         $drafts->each(function (PostDraft $draft) {
-            if (! $this->drafts->isMeaningful($draft->payload) && blank($draft->title) && blank($draft->new_character_name)) {
+            if (! $this->drafts->hasContent($draft)) {
                 $draft->delete();
             }
         });

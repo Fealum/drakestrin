@@ -3,17 +3,17 @@
         @forelse ($conversations as $conversation)
         <li>
             <h4>
-                @if ($conversation['latest_message']->recipient_user_id == auth()->user()->id && $conversation['latest_message']->view === 0)
+                @if ($conversation->latestMessage->isUnreadFor(auth()->user()))
                 [ungelesen]
                 @endif
-                <a href="{{ route('user.view', $conversation['other_user']) }}"><x-avatar :subject="$conversation['other_user']" size="list" />{{ $conversation['other_user']->name }}</a>,
-                <x-datetime :time="$conversation['latest_message']->created_at" />
-                <a href="{{ route('conversation.view', $conversation['other_user']) }}">{{ $conversation['message_count'] }} Nachricht{{ ($conversation['message_count'] === 1) ? '' : 'en' }}</a>
+                <a href="{{ route('user.view', $conversation->otherUser) }}"><x-avatar :subject="$conversation->otherUser" size="list" />{{ $conversation->otherUser->name }}</a>,
+                <x-datetime :time="$conversation->latestMessage->created_at" />
+                <a href="{{ route('conversation.view', $conversation->otherUser) }}">{{ $conversation->messageCount }} Nachricht{{ ($conversation->messageCount === 1) ? '' : 'en' }}</a>
             </h4>
             <p>
-                {!! ($conversation['latest_message']->recipient_user_id === auth()->user()->id) ? '&#11106;' : '&#10550;' !!}
+                {!! ($conversation->latestMessage->recipient_user_id === auth()->id()) ? '&#11106;' : '&#10550;' !!}
                 @php
-                    $message = $conversation['latest_message']->message;
+                    $message = $conversation->latestMessage->message;
 
                     $limit = 80;
                     $end = '…';

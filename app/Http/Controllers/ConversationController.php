@@ -2,46 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User\Message;
 use App\Models\User;
+use App\Models\User\Message;
+use App\Repositories\User\ConversationRepository;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ConversationController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, ConversationRepository $conversations): View
     {
-        $userId = auth()->id();
+        $user = $request->user();
 
-        $conversations = Message::select('messages.*')
-            ->where('sender_user_id', $userId)
-            ->orWhere('recipient_user_id', $userId)
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->groupBy(function ($message) use ($userId) {
-                return $message->sender_user_id === $userId ? $message->recipient_user_id : $message->sender_user_id;
-            })
-            ->map(function ($messages) use ($userId) {
-                return [
-                    'latest_message' => $messages->first(),
-                    'other_user' => ($messages->first()->sender_user_id === $userId ? $messages->first()->recipient_user_id : $messages->first()->sender_user_id),
-                    'message_count' => $messages->count(),
-                ];
-            })
-            ->values();
-
-        $users = User::whereIn('id', $conversations->pluck('other_user'))
-            ->get();
-
-        $conversations = $conversations->map(
-            function ($message) use ($users) {
-                $message['other_user'] = $users->firstWhere('id', $message['other_user']);
-                return $message;
-            }
-        );
-
-        return view('conversation.index', compact('conversations'));
+        return view('conversation.index', [
+            'conversations' => $user ? $conversations->forUser($user) : collect(),
+        ]);
     }
 
     public function view(User $user): View

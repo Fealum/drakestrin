@@ -163,6 +163,11 @@ class PostDraftService
             || trim((string) ($element['message'] ?? '')) !== '');
     }
 
+    public function hasContent(PostDraft $draft): bool
+    {
+        return filled($draft->title) || filled($draft->new_character_name) || $this->isMeaningful($draft->payload);
+    }
+
     public function withoutEmptyMessages(array $payload): array
     {
         return array_values(array_filter($payload, fn (array $element) => ! $this->isEmptyMessage($element)));

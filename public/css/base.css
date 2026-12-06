@@ -92,6 +92,10 @@ p+p {
 	padding-top: 8px;
 }
 
+:where(main) :where(p:not(.columns, .entry-actions), blockquote, .postcontent) {
+	max-inline-size: var(--reading-width);
+}
+
 img {
 	border: 0px;
 }

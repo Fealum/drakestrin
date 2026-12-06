@@ -3,6 +3,7 @@
 namespace App\Models\User;
 
 use App\Models\User as Account;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Message extends Model
@@ -20,6 +21,24 @@ class Message extends Model
         'view',
         'message'
     ];
+
+    protected $casts = [
+        'sender_user_id' => 'integer',
+        'recipient_user_id' => 'integer',
+        'view' => 'integer',
+    ];
+
+    public function scopeInvolving(Builder $query, Account $user): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->where('sender_user_id', $user->id)
+            ->orWhere('recipient_user_id', $user->id));
+    }
+
+    public function isUnreadFor(Account $user): bool
+    {
+        return $this->recipient_user_id === $user->id && $this->view === 0;
+    }
 
     public function sender()
     {

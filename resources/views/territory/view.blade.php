@@ -37,7 +37,7 @@
     @endif
 
     <div class="territory-summary">
-        <img src="{{ asset('images/territory/'.$territory->id.'.png') }}" alt="Wappen von {{ $territory->name }}">
+        <img src="{{ asset($territory->coatOfArmsPath()) }}" alt="Wappen von {{ $territory->name }}">
         <dl id="territory_info">
             @if ($territory->ruler)
                 <div id="territory_info_ruler">

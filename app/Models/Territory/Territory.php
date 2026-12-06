@@ -31,6 +31,7 @@ class Territory extends Model
 
     public const EMPIRE_ID = 1;
     public const PROVINCE_TYPE = '2';
+    public const PRINCIPALITY_TYPES = ['3a', '3b', '3c'];
 
     protected $casts = [
         'parent_id' => 'integer',
@@ -50,6 +51,11 @@ class Territory extends Model
     public function scopeProvinces(Builder $query): Builder
     {
         return $query->where('type', self::PROVINCE_TYPE)->where('parent_id', self::EMPIRE_ID);
+    }
+
+    public function scopeFiefs(Builder $query): Builder
+    {
+        return $query->whereIn('type', [self::PROVINCE_TYPE, ...self::PRINCIPALITY_TYPES]);
     }
 
     public function children(): HasMany
@@ -92,6 +98,11 @@ class Territory extends Model
     public function displayName(): string
     {
         return trim(collect([$this->typeLabel(), $this->name])->filter()->implode(' '));
+    }
+
+    public function coatOfArmsPath(): string
+    {
+        return 'images/territory/'.$this->id.'.png';
     }
 
     public function rulerTitle(): ?string
