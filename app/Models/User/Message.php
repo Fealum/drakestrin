@@ -35,6 +35,11 @@ class Message extends Model
             ->orWhere('recipient_user_id', $user->id));
     }
 
+    public function scopeUnreadFor(Builder $query, Account $user): Builder
+    {
+        return $query->where('recipient_user_id', $user->id)->where('view', 0);
+    }
+
     public function isUnreadFor(Account $user): bool
     {
         return $this->recipient_user_id === $user->id && $this->view === 0;

@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Services\Notifications\UnreadStatus;
 use App\Support\Seo;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -52,6 +53,10 @@ class MainLayout extends Component
      */
     public function render(): View|Closure|string
     {
-        return view('components.main-layout');
+        $user = request()->user();
+
+        return view('components.main-layout', [
+            'unreadStatus' => $user ? app(UnreadStatus::class)->forUser($user) : null,
+        ]);
     }
 }

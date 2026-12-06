@@ -157,3 +157,35 @@ docker exec -it drakestrin_app vendor/bin/dep deploy:unlock zeus06.de
 ```
 
 A rollback changes the deployed code and symlink only. It does not reverse database migrations; incompatible migrations must be handled separately and deliberately.
+
+### Drachenstein Webapp und Web Push
+
+Das Manifest und der Service Worker können mit deaktiviertem Web Push ausgerollt werden. Der Worker verarbeitet Systembenachrichtigungen. Seiten, Lesestände und private Nachrichten werden weiterhin über HTTPS geladen.
+
+Für die erste Bereitstellung ein verifiziertes Datenbank-Backup anlegen und die Migration im Wartungsfenster ausführen. Die Umstellung von `messages` auf InnoDB baut die Tabelle um und kann währenddessen Schreibvorgänge blockieren. Nach der Migration bestehende Konversationen öffnen und die Migration sowie die Tabellen-Engine prüfen. Den Engine-Wechsel bei einem Code-Rollback beibehalten, solange neue Releases die transaktionale Zustellung verwenden.
+
+Push mit einem eigenen VAPID-Schlüsselpaar pro Umgebung vorbereiten. Im Anwendungsverzeichnis lassen sich die Werte für `WEB_PUSH_PUBLIC_KEY` und `WEB_PUSH_PRIVATE_KEY` erzeugen:
+
+```bash
+php -r 'require "vendor/autoload.php"; $keys = \Minishlink\WebPush\VAPID::createVapidKeys(); printf("WEB_PUSH_PUBLIC_KEY=%s\nWEB_PUSH_PRIVATE_KEY=%s\n", $keys["publicKey"], $keys["privateKey"]);'
+```
+
+Die Schlüssel in der geschützten gemeinsamen `.env` ablegen und `WEB_PUSH_SUBJECT` auf die öffentliche HTTPS-Adresse der jeweiligen Umgebung setzen. Der private Schlüssel gehört ausschließlich auf den Server. Die CLI benötigt PHP mit cURL, mbstring und OpenSSL. Für die Worker-Zeitbegrenzung muss PCNTL vorhanden sein. Das Hosting muss ausgehendes HTTPS zu den Browser-Pushdiensten erlauben. Eine absichtliche VAPID-Rotation erfordert eine erneute Aktivierung auf den Geräten.
+
+Einen Prozessmanager den Worker aus `~/html/drakestrin/current` starten und nach einem Exit neu starten lassen. In der lokalen Deployer-Konfiguration sorgt `after('deploy:publish', 'artisan:queue:restart');` dafür, dass Laravel-Worker beim Releasewechsel neu starten.
+
+```bash
+php artisan queue:work database --queue=web-push --sleep=1 --timeout=20
+```
+
+Falls nur Cron verfügbar ist, einen separaten Eintrag im Minutentakt ausführen. Falls der Host einen eigenen Pfad zur PHP-CLI vorgibt, diesen in Produktion einsetzen.
+
+```cron
+* * * * * cd "$HOME/html/drakestrin/current" && flock -n "$HOME/html/drakestrin/shared/web-push.lock" php artisan queue:work database --queue=web-push --stop-when-empty --max-time=50 --timeout=20
+```
+
+Lokal startet `docker compose --profile web-push up -d --build app web-push-worker` aus `devop` den Worker. `php artisan notifications:queue-status` meldet die Anzahl ausstehender Jobs, das Alter des ältesten fälligen Jobs und Zustellfehler der vergangenen 24 Stunden als JSON. Der Befehl endet mit Status 1, sobald ein fälliger Job mindestens zwei Minuten wartet oder ein aktueller Fehler vorliegt. Dann Worker, PHP-Konfiguration, HTTPS-Ausgang und die fehlgeschlagenen Jobs prüfen. Die Fehler enthalten Statuscodes, keine Endpunkte oder Nachrichtentexte.
+
+Auf Staging `WEB_PUSH_ENABLED=true` setzen, die Laravel-Konfiguration neu cachen und den Worker neu starten. Mit zwei Konten eine Nachricht und einen Beitrag zu einem abonnierten Thema erstellen. Danach den Quelltab schließen und jeweils Zustellung sowie Klickziel auf Android in Chrome, auf iPhone/iPad in der installierten Webapp und in Desktop-Chrome, Edge, Firefox und Safari prüfen. Den gesperrten Bildschirm, das Lesen auf einem anderen Gerät sowie den Widerruf und Kontowechsel mitprüfen. Für den Produktionspiloten die IDs des Testkreises kommasepariert in `WEB_PUSH_PILOT_USER_IDS` eintragen. Das Feld nach bestandener Abnahme für die allgemeine Freigabe leeren. Zum Abschalten `WEB_PUSH_ENABLED=false` setzen. Nach jeder dieser Konfigurationsänderungen Laravel-Konfiguration neu cachen und Worker neu starten.
+
+Die automatisierten Webapp- und Service-Worker-Prüfungen laufen gegen die isolierte Docker-Testdatenbank mit `sh devop/run-browser-tests.sh notifications`. Sie simulieren die Browserberechtigung und das Push-Ereignis. Die Geräteabnahme prüft die tatsächliche Zustellung über die Pushdienste und das Betriebssystem.

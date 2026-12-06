@@ -1,3 +1,7 @@
+	@use('App\Services\Notifications\CurrentPushDevice')
+	@use('App\Services\Notifications\WebPushConfiguration')
+	@php($pushDevice = app(CurrentPushDevice::class))
+	@php($pushDeviceId = $pushDevice->id(request()))
 	<aside id="sidebar" aria-label="Konto und Online-Aktivität">
 		<nav aria-label="Kontonavigation">
 			<ul id="accountoptions" role="list">
@@ -5,10 +9,17 @@
 				<li><a href="{{ route('subscriptions.index') }}" title="Abonnements"><x-icon name="bell" /><span class="visually-hidden">Abonnements</span></a></li>
 				<li><a href="{{ route('draft.index') }}" title="Entwürfe"><x-icon name="pencil-square-o" /><span class="visually-hidden">Entwürfe</span></a></li>
 				<li><a href="{{ route('forum.settings') }}" title="Einstellungen"><x-icon name="cog" /><span class="visually-hidden">Einstellungen</span></a></li>
+				<li><a href="{{ route('notifications.settings') }}" title="Benachrichtigungen"><x-icon name="bell-o" /><span class="visually-hidden">Benachrichtigungen</span></a></li>
 				<li><a href="{{ route('user.view', auth()->user()) }}" title="Profil"><x-icon name="user" /><span class="visually-hidden">Profil</span></a></li>
-				<li><a href="{{ route('log.out') }}" title="Abmelden"><x-icon name="sign-out" /><span class="visually-hidden">Abmelden</span></a></li>
+				<li><form method="post" action="{{ route('log.out') }}">@csrf<button type="submit" title="Abmelden"><x-icon name="sign-out" /><span class="visually-hidden">Abmelden</span></button></form></li>
 			</ul>
 		</nav>
+		@if ($pushDeviceId && WebPushConfiguration::enabled() && WebPushConfiguration::allowsUser(auth()->id()))
+			<p data-push-check="{{ $pushDevice->endpointHash(auth()->user(), $pushDeviceId) }}"
+				data-vapid-key="{{ config('webpush.vapid.publicKey') }}" hidden>
+				<a href="{{ route('notifications.settings') }}">Systembenachrichtigungen erneut aktivieren</a>
+			</p>
+		@endif
         @isset ($online)
 		<ul id="online" role="list">
 			@foreach ($online as $value)

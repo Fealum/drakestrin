@@ -44,6 +44,11 @@ Breadcrumbs::for('conversation', function (BreadcrumbTrail $trail) {
     $trail->push('Konversationen', route('conversation'));
 });
 
+Breadcrumbs::for('notifications.settings', function (BreadcrumbTrail $trail) {
+    $trail->parent('index');
+    $trail->push('Benachrichtigungen', route('notifications.settings'));
+});
+
 Breadcrumbs::for('conversation.view', function (BreadcrumbTrail $trail, User $user) {
     $trail->parent('conversation');
     $trail->push('Konversation mit '.$user->name, route('conversation.view', $user));

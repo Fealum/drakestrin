@@ -313,6 +313,10 @@ main.without-breadcrumbs {
 	z-index: 1;
 }
 
+#userbar .newconv[hidden] {
+	display: none;
+}
+
 .site-header :focus-visible,
 .site-footer :focus-visible {
 	outline-color: var(--color-masthead-text);
@@ -342,24 +346,40 @@ main.without-breadcrumbs {
 #accountoptions {
 	list-style: none;
 	display: grid;
-	grid-template-columns: repeat(6, minmax(1.5rem, 1fr));
+	grid-template-columns: repeat(7, minmax(1.5rem, 1fr));
 	margin: 0;
 	padding: 0;
 	background: var(--color-paper);
 }
 
-#accountoptions a {
+#accountoptions :is(a, button) {
 	position: relative;
 	display: grid;
 	place-items: center;
 	min-block-size: 1.75rem;
 }
 
-#accountoptions a > .fa {
+#accountoptions button {
+	width: 100%;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+#accountoptions :is(a, button) > .fa {
 	font-size: .875rem;
 }
 
-#accountoptions a:focus-visible { outline-offset: -2px; }
+#accountoptions :is(a, button):focus-visible { outline-offset: -2px; }
+
+.push-device {
+	margin-block: 1.5rem;
+}
+
+.push-device form {
+	margin-block: .75rem;
+}
 
 #sidebar-close {
 	position: absolute;

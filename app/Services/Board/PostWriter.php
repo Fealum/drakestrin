@@ -27,6 +27,7 @@ use App\Models\User\Character;
 use App\Repositories\Board\ThreadParticipantRepository;
 use App\Repositories\Territory\LocationRepository;
 use App\Services\Economy\TransferService;
+use App\Services\Notifications\QueueWebPush;
 use App\Services\PermissionService;
 use App\Support\InventoryStockState;
 use App\Support\PermissionEntityType;
@@ -45,6 +46,7 @@ class PostWriter
         private LocationRepository $locations,
         private ThreadSubscriptionService $subscriptions,
         private ThreadParticipantRepository $participants,
+        private QueueWebPush $push,
     ) {}
 
     public function create(ForumThread $thread, User $user, CreatePostData $data, string $ip): Post
@@ -78,6 +80,7 @@ class PostWriter
             $this->counters->refreshBoard($thread->board);
             $this->counters->refreshUser($user->id);
             $this->counters->refreshCharacter($character->id);
+            $this->push->threadReply($post);
 
             return $post;
         });
@@ -159,6 +162,7 @@ class PostWriter
             $this->counters->refreshBoard($thread->board);
             $this->counters->refreshUser($user->id);
             $this->counters->refreshCharacter($character->id);
+            $this->push->threadReply($post);
 
             return $post;
         });

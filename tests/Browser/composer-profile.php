@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\CheckNewMessage;
 use App\Http\Middleware\FetchPermissions;
 use App\Http\Middleware\ProcessDueLabour;
 use App\Http\Middleware\ProcessThreadNotifications;
@@ -26,7 +25,7 @@ $queries = [];
 DB::listen(function ($query) use (&$queries) {
     $queries[] = ['sql' => $query->sql, 'ms' => $query->time];
 });
-foreach ([ProcessDueLabour::class, ProcessThreadNotifications::class, TrackOnline::class, FetchPermissions::class, CheckNewMessage::class, RenderPostComposer::class] as $class) {
+foreach ([ProcessDueLabour::class, ProcessThreadNotifications::class, TrackOnline::class, FetchPermissions::class, RenderPostComposer::class] as $class) {
     $app->extend($class, function ($middleware) use ($class, &$measurements, &$queries) {
         return new class($middleware, $class, $measurements, $queries)
         {

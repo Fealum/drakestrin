@@ -3,7 +3,6 @@
 namespace App\Http;
 
 use App\Http\Middleware\Authenticate;
-use App\Http\Middleware\CheckNewMessage;
 use App\Http\Middleware\EncryptCookies;
 use App\Http\Middleware\FetchPermissions;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -70,7 +69,6 @@ class Kernel extends HttpKernel
             ProcessDueLabour::class,
             ProcessThreadNotifications::class,
             TrackOnline::class,
-            CheckNewMessage::class,
         ],
 
         'api' => [

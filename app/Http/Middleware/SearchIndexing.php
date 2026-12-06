@@ -15,7 +15,7 @@ class SearchIndexing
         $filter = (string) $request->route('filter');
 
         if (! Seo::indexingEnabled()
-            || $request->routeIs('register.*', 'log.*', 'conversation*', 'draft.*', 'subscriptions.*', 'forum.settings',
+            || $request->routeIs('register.*', 'log.*', 'conversation*', 'draft.*', 'notifications.*', 'subscriptions.*', 'forum.settings',
                 'subscription.*', 'user', 'user.view', 'user.viewall', 'user.edit', 'user.create_*', 'user.edit_*', 'user.delete_*')
             || ($request->routeIs('board.filter') && $filter !== '' && ! ctype_digit($filter))
             || $request->routeIs('board.permissions', 'thread.subscribers', 'post.ip')) {

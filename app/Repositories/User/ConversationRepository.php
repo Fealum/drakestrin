@@ -3,13 +3,41 @@
 namespace App\Repositories\User;
 
 use App\Data\User\ConversationSummary;
+use App\Data\User\CreateMessageData;
 use App\Models\User;
 use App\Models\User\Message;
+use Illuminate\Database\Eloquent\Collection as ModelCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ConversationRepository
 {
+    public function hasUnread(User $user): bool
+    {
+        return Message::query()->unreadFor($user)->exists();
+    }
+
+    /** @return ModelCollection<int, Message> */
+    public function between(User $viewer, User $other): ModelCollection
+    {
+        return Message::query()->involving($viewer)->involving($other)
+            ->orderByDesc('created_at')->orderByDesc('id')->get();
+    }
+
+    public function markRead(User $user, array $messageIds): void
+    {
+        Message::query()->unreadFor($user)->whereKey($messageIds)->update(['view' => 1]);
+    }
+
+    public function createMessage(User $sender, User $recipient, CreateMessageData $data): Message
+    {
+        $message = $sender->sentMessages()->make(['view' => 0, 'message' => $data->message]);
+        $message->recipient()->associate($recipient);
+        $message->save();
+
+        return $message;
+    }
+
     /** @return Collection<int, ConversationSummary> */
     public function forUser(User $user, ?int $limit = null): Collection
     {

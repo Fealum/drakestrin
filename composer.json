@@ -17,6 +17,7 @@
         "laravel/framework": "^13.5",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
+        "minishlink/web-push": "^10.0",
         "phayes/geophp": "^1.2",
         "s9e/text-formatter": "^2.19"
     },

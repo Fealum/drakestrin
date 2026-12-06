@@ -8,6 +8,9 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="csrf-token" content="{{ csrf_token() }}" />
+	<meta name="theme-color" content="#27211b" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="apple-touch-icon" sizes="180x180" href="/pwa/apple-touch-icon.png" />
 
 	<title>{{ $seoTitle }}</title>
 	@if ($description)
@@ -33,6 +36,10 @@
 	@endif
 
 	<script defer src="{{ PublicAsset::url('js/site-navigation.js') }}"></script>
+	<script defer src="{{ PublicAsset::url('js/pwa.js') }}"></script>
+	@auth
+	<script defer src="{{ PublicAsset::url('js/notification-status.js') }}"></script>
+	@endauth
 	@stack('feature-scripts')
 	@unless ($isHomepage)
 	<script defer src="{{ PublicAsset::url('js/alpine.min.js') }}"></script>
@@ -69,12 +76,11 @@
 			<div @class(['userbar-content', 'user-loggedin' => auth()->check()])>
 			@if (Auth::check())
 				<a id="notifypic" href="#sidebar" aria-label="Kontomenü öffnen" data-disclosure><x-avatar :subject="auth()->user()" size="list" alt="" /></a>
-				@if ($newMessage)
-                <a href="{{ route('conversation') }}" class="newconv" aria-label="Neue Konversationen"><x-icon name="envelope" /></a>
-                @endif
-                @if ($newSubscribedThread ?? false)
-                <a href="{{ route('subscriptions.index') }}" class="newconv" aria-label="Neue Beiträge in abonnierten Themen" title="Neue Beiträge in abonnierten Themen"><x-icon name="bell" /></a>
-                @endif
+				<span data-notification-status="{{ route('notifications.status', absolute: false) }}">
+					<a href="{{ route('conversation') }}" class="newconv" aria-label="Neue Konversationen" data-notification-messages @if (! $unreadStatus['private_messages']) hidden @endif><x-icon name="envelope" /></a>
+					<a href="{{ route('subscriptions.index') }}" class="newconv" aria-label="Neue Beiträge in abonnierten Themen" title="Neue Beiträge in abonnierten Themen" data-notification-threads @if (! $unreadStatus['subscribed_threads']) hidden @endif><x-icon name="bell" /></a>
+					<span class="visually-hidden" role="status" data-notification-announcement></span>
+				</span>
                 Sali Vuz,<br />{{ auth()->user()->name }}!
 			@else
 				<form action="{{ route('log.in') }}" method="post">

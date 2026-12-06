@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ForgotPassword;
 use App\Models\Core\Online;
 use App\Models\User;
+use App\Services\Notifications\PushLinks;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,10 @@ class LogController extends Controller
             $request->session()->regenerate();
 
             $this->flashMessage('success', 'log.login_successful');
+
+            if ($token = $request->session()->pull(PushLinks::LOGIN_TOKEN)) {
+                return to_route('notifications.open', $token);
+            }
 
             return back();
         }

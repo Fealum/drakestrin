@@ -17,10 +17,12 @@ use App\Http\Controllers\LegacyForumController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\MarkdownExportController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PollController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostDraftController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\StaticPageController;
 use App\Http\Controllers\TerritoryController;
@@ -28,7 +30,11 @@ use App\Http\Controllers\ThreadController;
 use App\Http\Controllers\ThreadSubscriptionController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\FetchPermissions;
+use App\Http\Middleware\ProcessDueLabour;
+use App\Http\Middleware\ProcessThreadNotifications;
 use App\Http\Middleware\RenderPostComposer;
+use App\Http\Middleware\TrackOnline;
 use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -154,8 +160,23 @@ Route::get('/img/item.img/{file}', function (string $file) {
 
 Route::controller(ConversationController::class)->group(function () {
     Route::get('/conversation', 'index')->name('conversation');
-    Route::get('/conversation/view/{user}', 'view')->name('conversation.view');
-    Route::post('/conversation/create/{user}', 'create')->name('conversation.create');
+    Route::get('/conversation/view/{user}', 'view')->middleware('auth')->name('conversation.view');
+    Route::post('/conversation/create/{user}', 'create')->middleware('auth')->name('conversation.create');
+});
+
+Route::prefix('benachrichtigungen')->name('notifications.')->group(function () {
+    Route::withoutMiddleware([FetchPermissions::class, ProcessDueLabour::class, ProcessThreadNotifications::class, TrackOnline::class])
+        ->controller(NotificationController::class)->group(function () {
+            Route::get('/status', 'status')->middleware(['auth', 'throttle:60,1'])->name('status');
+            Route::get('/oeffnen/{token}', 'open')->where('token', '[A-Za-z0-9_-]{1,2048}')->name('open');
+        });
+
+    Route::middleware('auth')->controller(PushSubscriptionController::class)->group(function () {
+        Route::get('/', 'index')->name('settings');
+        Route::post('/geraete', 'store')->middleware('throttle:12,1')->name('store');
+        Route::patch('/geraete/{device}', 'update')->whereUuid('device')->name('update');
+        Route::delete('/geraete/{device}', 'destroy')->whereUuid('device')->name('destroy');
+    });
 });
 
 Route::controller(UserController::class)->group(function () {
@@ -256,7 +277,7 @@ Route::controller(LocationController::class)->group(function () {
 
 Route::controller(LogController::class)->group(function () {
     Route::post('/log/in', 'in')->name('log.in');
-    Route::get('/log/out', 'out')->name('log.out');
+    Route::post('/log/out', 'out')->middleware('auth')->name('log.out');
     Route::match(['get', 'post'], '/log/forgot-password', 'forgotPassword')->name('log.forgot_password');
     Route::match(['get', 'post'], '/log/new-password/{email}/{key}', 'newPassword')->name('log.new_password');
 });
