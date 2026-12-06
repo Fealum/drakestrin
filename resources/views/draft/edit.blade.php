@@ -27,21 +27,26 @@
         @endif
 
         @unless($thread)
-        <p><label for="draft-title">Titel</label><input id="draft-title" name="title" maxlength="225" required value="{{ old('title', $draft->title) }}"></p>
-        <p><label for="draft-board">Forum</label><select id="draft-board" name="board" required>
-            <option value="">Forum wählen</option>
-            @foreach($boards as $board)
-                <option value="{{ $board->id }}" @selected((int) old('board', $draft->board_id) === $board->id)>{{ $board->name }}</option>
-            @endforeach
-        </select></p>
+        <div class="form-fields">
+            <x-form.field id="draft-title" label="Titel" error-key="title">
+                <input {{ $component->controlAttributes() }} name="title" maxlength="225" required value="{{ old('title', $draft->title) }}">
+            </x-form.field>
+            <x-form.field id="draft-board" label="Forum" error-key="board">
+                <select {{ $component->controlAttributes() }} name="board" required>
+                    <option value="">Forum wählen</option>
+                    @foreach($boards as $board)
+                        <option value="{{ $board->id }}" @selected((int) old('board', $draft->board_id) === $board->id)>{{ $board->name }}</option>
+                    @endforeach
+                </select>
+            </x-form.field>
+        </div>
         @endunless
 
         <header class="composer-author">
                 <h4 class="composer-author-name" data-composer-author>{{ $authorName }}</h4>
-                <div class="composer-new-character">
-                    <label for="composer-new-character-name" class="visually-hidden">Name</label>
-                    <input id="composer-new-character-name" type="text" name="newcharname" maxlength="85" placeholder="Neuer Charakter" value="{{ old('newcharname', $draft->new_character_name) }}" autocomplete="off">
-                </div>
+                <x-form.field class="composer-new-character" id="composer-new-character-name" label="Name" error-key="newcharname" :hide-label="true">
+                    <input {{ $component->controlAttributes() }} type="text" name="newcharname" maxlength="85" placeholder="Neuer Charakter" value="{{ old('newcharname', $draft->new_character_name) }}" autocomplete="off">
+                </x-form.field>
                 <fieldset class="composer-character-picker">
                     <legend class="visually-hidden">Charakter auswählen</legend>
                     <ul>

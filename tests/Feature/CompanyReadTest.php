@@ -883,6 +883,9 @@ class CompanyReadTest extends TestCase
         $this->assertNotNull($selector);
         $this->assertSame($inventory || $employees, $selector->hasAttribute('disabled'));
         if ($inventory || $employees) {
+            $hint = 'company-edit-site-'.$this->companySiteId.'-location-hint';
+            $this->assertSame($hint, $selector->getAttribute('aria-describedby'));
+            $this->assertNotNull($xpath->query('//*[@id="'.$hint.'"]')->item(0));
             $this->assertSame((string) $this->locationId, $xpath->query('//*[@id="company-edit-site-'.$this->companySiteId.'"]//input[@type="hidden" and @name="location_id"]')->item(0)->getAttribute('value'));
         }
 
@@ -905,13 +908,35 @@ class CompanyReadTest extends TestCase
 
     public function test_site_validation_returns_to_the_matching_tab(): void
     {
+        $editDialog = 'company-edit-site-'.$this->companySiteId;
+        $url = route('company.view', $this->companyId);
         $this->actingAs(User::findOrFail($this->userId))
-            ->post(route('company.site.store', $this->companyId), ['name' => '', 'location_id' => $this->locationId])
+            ->post(route('company.site.store', $this->companyId), [
+                'name' => '', 'location_id' => $this->locationId, '_company_dialog' => 'company-add-site',
+            ])
             ->assertSessionHasErrors('name')
-            ->assertRedirect(route('company.view', $this->companyId).'#company-add-site');
-        $this->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), ['name' => '', 'location_id' => $this->locationId])
+            ->assertRedirect($url.'#company-add-site');
+        $addPage = $this->get($url)->assertOk()
+            ->assertSee('aria-describedby="company-add-site-name-error"', false)
+            ->assertDontSee('id="'.$editDialog.'-name-error"', false);
+        $this->assertSame(1, substr_count($addPage->getContent(), 'id="company-validation-errors"'));
+
+        $this->put(route('company.site.update', ['company' => $this->companyId, 'site' => $this->companySiteId]), [
+            'name' => '', 'location_id' => $this->locationId, '_company_dialog' => $editDialog,
+        ])
             ->assertSessionHasErrors('name')
-            ->assertRedirect(route('company.view', $this->companyId).'#site-'.$this->companySiteId);
+            ->assertRedirect($url.'#site-'.$this->companySiteId);
+        $editPage = $this->get($url)->assertOk()
+            ->assertSee('aria-describedby="'.$editDialog.'-name-error"', false)
+            ->assertDontSee('id="company-add-site-name-error"', false);
+        $this->assertSame(1, substr_count($editPage->getContent(), 'id="company-validation-errors"'));
+
+        $fallback = $this->withSession([
+            '_old_input' => ['_company_dialog' => 'a-dialog-that-does-not-exist'],
+            'errors' => (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['name' => 'Standort prüfen.'])),
+        ])->get($url)->assertOk()
+            ->assertSeeInOrder(['id="company-validation-errors"', 'Standort prüfen.', 'id="company-people"'], false);
+        $this->assertSame(1, substr_count($fallback->getContent(), 'id="company-validation-errors"'));
     }
 
     public function test_owners_are_equal_and_can_only_relinquish_their_own_membership(): void

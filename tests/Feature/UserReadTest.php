@@ -194,16 +194,19 @@ class UserReadTest extends TestCase
         $form->assertOk();
         $form->assertSee('Neuen Charakter erstellen');
         $form->assertSeeInOrder([
-            '<legend><label for="name">Wie heißt Dein Charakter?</label></legend>',
+            '<label for="name"',
+            'Wie heißt Dein Charakter?',
             '<legend>Volk <small>(freiwillig)</small></legend>',
             'Kaum ein Winkel des Kaiserreiches',
             'id="people_key-andere"',
             '<legend>Herkunft <small>(freiwillig)</small></legend>',
             'Maguschakademie zu Riom',
             'Jenseits des Reichs',
-            '<legend><label for="work">Amt oder Beruf <small>(freiwillig)</small></label></legend>',
+            '<label for="work"',
+            'Amt oder Beruf',
         ], false);
         $form->assertDontSee('Mehr über Deine Figur festlegen');
+        $form->assertSee('aria-describedby="work-hint"', false);
         $form->assertViewHas('people', fn($people) => $people->keys()->all() === [
             'menschen',
             'halblinge',
@@ -226,6 +229,10 @@ class UserReadTest extends TestCase
         $this->from('/user/createcharacter/'.$this->userId)
             ->post('/user/createcharacter/'.$this->userId, ['name' => $this->prefix.'_new_character', 'people_key' => 'orks'])
             ->assertSessionHasErrors('people_key');
+        $this->get('/user/createcharacter/'.$this->userId)
+            ->assertOk()
+            ->assertSee('id="validation-errors"', false)
+            ->assertSee('value="'.$this->prefix.'_new_character"', false);
 
         $response = $this->post('/user/createcharacter/' . $this->userId, [
             'name' => $this->prefix . '_new_character',

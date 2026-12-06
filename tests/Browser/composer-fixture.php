@@ -55,7 +55,7 @@ $character = Character::factory()->create(['user_id' => $user->id, 'name' => 'Br
 $other = Character::factory()->create(['user_id' => $user->id, 'name' => 'Browser Second']);
 $board = Board::factory()->create(['name' => 'Composer Browser Test', 'parent_id' => 0]);
 $thread = Thread::factory()->create(['board_id' => $board->id, 'name' => 'Composer Browser Test']);
-foreach (DB::table('permits')->whereIn('name', ['setthreadscene', 'endthreadscene', 'createpoll', 'createcharacter'])->pluck('id') as $permitId) {
+foreach (DB::table('permits')->whereIn('name', ['setthreadscene', 'endthreadscene', 'createpoll', 'createcharacter', 'deletepost'])->pluck('id') as $permitId) {
     DB::table('permissions')->insert([
         'recipient_type' => PermissionEntityType::USER->value, 'recipient_id' => $user->id,
         'subject_type' => PermissionEntityType::THREAD->value, 'subject_id' => $thread->id,

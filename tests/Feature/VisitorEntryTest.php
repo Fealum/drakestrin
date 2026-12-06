@@ -37,6 +37,9 @@ class VisitorEntryTest extends TestCase
                 ->assertDontSee('Staatsbürgerschaft');
             $this->post('/register/validation', ['email' => 'keine-mailadresse'])
                 ->assertRedirect('/register#registrierung')->assertSessionHasErrors('email');
+            $this->get('/register')->assertOk()
+                ->assertSee('for="registration-email"', false)
+                ->assertSee('aria-describedby="registration-email-error"', false);
 
             $this->post('/register/validation', ['email' => $email])
                 ->assertRedirect('/register/validation')->assertHeader('X-Robots-Tag', 'noindex');
@@ -52,7 +55,10 @@ class VisitorEntryTest extends TestCase
             $this->assertStringContainsString('E-Mail-Adresse bestätigen', $mail->render());
             $confirmation = route('register.registration', ['email' => $email, 'key' => $mail->key], absolute: false);
 
-            $this->get($confirmation)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+            $this->get($confirmation)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+                ->assertSee('for="terms"', false)
+                ->assertSee('Ich erkläre mich mit den')
+                ->assertSee('href="'.route('static.terms').'"', false);
             $account = [
                 'name' => $name,
                 'password' => 'local-test-password',

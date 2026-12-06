@@ -39,10 +39,10 @@
     <p>Zunächst benötigst Du ein kostenloses Benutzerkonto. Nach Bestätigung Deiner E-Mail-Adresse kannst Du Deinen Benutzernamen und Dein Passwort wählen und Deinen ersten Charakter erschaffen.</p>
     <form name="register" class="register-email" action="{{ route('register.validation') }}" method="post">
         @csrf
-        <label for="registration-email">E-Mail-Adresse</label>
-        <input id="registration-email" type="email" name="email" maxlength="80" autocomplete="email" placeholder="name@beispiel.de"
-            value="{{ old('email', $pendingEmail) }}" required @error('email') aria-invalid="true" aria-describedby="registration-email-error" @enderror>
+        <x-form.field id="registration-email" label="E-Mail-Adresse" error-key="email">
+            <input {{ $component->controlAttributes() }} type="email" name="email" maxlength="80" autocomplete="email" placeholder="name@beispiel.de"
+                value="{{ old('email', $pendingEmail) }}" required>
+        </x-form.field>
         <x-button type="submit" variant="primary">Bestätigungslink anfordern</x-button>
-        @error('email') <span id="registration-email-error" class="notice notice_error">{{ $message }}</span> @enderror
     </form>
 </x-main-layout>

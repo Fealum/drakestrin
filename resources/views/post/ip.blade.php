@@ -62,26 +62,10 @@
         ])->values();
     @endphp
 
-    <div class="post">
-        @if ($post->character)
-        <x-avatar :subject="$post->character" size="list" />
-        @endif
-
-        <div class="postuser">
-            <h4>
-                @if ($post->character)
-                <a href="{{ route('user.character', $post->character) }}">{{ $post->character->name }}</a>
-                @else
-                Unbekannter Charakter
-                @endif
-                <span class="datetime"><x-datetime :time="$post->time" /></span>
-            </h4>
-            <p>
-                <a class="postnumber small" href="{{ route('thread.view', $post->thread) }}#post{{ $post->id }}">Beitrag #{{ $post->id }}</a>
-            </p>
-        </div>
-
-        <div class="postcontent">
+    <x-forum-post :character="$post->character" :time="$post->time">
+        <x-slot:actions>
+            <a class="postnumber small" href="{{ route('thread.view', $post->thread) }}#post{{ $post->id }}">Beitrag #{{ $post->id }}</a>
+        </x-slot:actions>
             <h3>IP-Adresse dieses Beitrags</h3>
             <p>{{ $post->ip ?: 'Keine IP-Adresse gespeichert.' }}</p>
 
@@ -173,6 +157,5 @@
             @else
             <p>Keine Nutzer mit derselben IP-Adresse gefunden.</p>
             @endif
-        </div>
-    </div>
+    </x-forum-post>
 </x-main-layout>

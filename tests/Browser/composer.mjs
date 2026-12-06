@@ -380,12 +380,12 @@ try {
         assert.equal(await page.getByRole('button', { name: 'Übergabe einfügen', exact: true }).isDisabled(), true);
         assert.equal(await page.getByRole('button', { name: 'Umfrage einfügen', exact: true }).isDisabled(), false);
         await command(() => page.getByRole('button', { name: 'Umfrage einfügen', exact: true }).click());
-        await page.locator('.composer-element-poll input[name$="[question]"]').fill('Which path?');
-        await page.locator('.composer-element-poll input[name$="[options][0]"]').fill('Forest');
-        await page.locator('.composer-element-poll input[name$="[options][1]"]').fill('River');
+        const poll = page.locator('.composer-element-poll');
+        await poll.getByLabel('Frage', { exact: true }).fill('Which path?');
+        await poll.getByLabel('Antwort 1', { exact: true }).fill('Forest');
+        await poll.getByLabel('Antwort 2', { exact: true }).fill('River');
         for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
             await page.setViewportSize(viewport);
-            const poll = page.locator('.composer-element-poll');
             const fields = poll.locator('.composer-element-fields');
             assert.equal(await fields.evaluate(element => getComputedStyle(element).display), 'grid');
             assert.equal(await fields.locator('fieldset').first().evaluate(element => getComputedStyle(element).marginTop), '0px');

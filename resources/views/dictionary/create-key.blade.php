@@ -3,21 +3,20 @@
         class="dictionary-key-search"
         x-data="dictionaryKeySearch(@js(route('dictionary.create_key', $word)))"
     >
-        <form name="searchdictionarykey" action="{{ route('dictionary.create_key', $word) }}" method="get" x-on:submit="submitSearch">
-            <p>
-                <label for="q">Wort suchen: </label>
+        <form class="form-fields" name="searchdictionarykey" action="{{ route('dictionary.create_key', $word) }}" method="get" x-on:submit="submitSearch">
+            <x-form.field id="q" label="Wort suchen">
                 <input
+                    {{ $component->controlAttributes() }}
                     type="search"
                     name="q"
-                    id="q"
                     value="{{ $query }}"
                     x-ref="query"
                     x-on:input.debounce.300ms="search"
                     autocomplete="off"
                     autofocus
                 />
-                <input class="js-hidden" type="submit" value="Wort suchen" />
-            </p>
+            </x-form.field>
+            <x-button class="js-hidden" type="submit">Wort suchen</x-button>
         </form>
 
         <div x-ref="results">

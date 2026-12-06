@@ -94,6 +94,7 @@ class PermissionController extends Controller
 
         return view('permission.delete', [
             'permission' => $permission->load(['permit', 'recipient', 'subject']),
+            'cancelHref' => $this->redirectToSubject($permission)->getTargetUrl(),
         ]);
     }
 

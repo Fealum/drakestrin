@@ -10,6 +10,6 @@
     <form name="deletepermission" action="{{ route('permission.delete', $permission) }}" method="post">
         @csrf
         <input type="hidden" name="delete" value="1">
-        <input type="submit" value="Recht löschen">
+        <x-confirmation-actions :cancel-href="$cancelHref" label="Recht löschen" />
     </form>
 </x-main-layout>

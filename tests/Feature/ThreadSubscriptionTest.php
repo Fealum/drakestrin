@@ -175,17 +175,26 @@ class ThreadSubscriptionTest extends TestCase
 
     public function test_subscription_management_and_personal_filters_work_without_javascript(): void
     {
-        ThreadSubscription::create([
+        $subscription = ThreadSubscription::create([
             'user_id' => $this->subscriber->id,
             'thread_id' => $this->thread->id,
-            'email_frequency' => ThreadEmailFrequency::NONE,
+            'email_frequency' => ThreadEmailFrequency::IMMEDIATE,
             'last_emailed_post_id' => $this->initialPost->id,
         ]);
 
         $this->actingAs($this->subscriber)
             ->get(route('subscriptions.index'))
             ->assertOk()
-            ->assertSee($this->thread->name);
+            ->assertSee($this->thread->name)
+            ->assertSee('for="frequency-'.$subscription->id.'"', false)
+            ->assertSee('name="subscriptions['.$subscription->id.']"', false)
+            ->assertSee('for="remove-'.$subscription->id.'"', false);
+        $this->from(route('subscriptions.index'))->post(route('subscriptions.update'), [
+            'subscriptions' => [$subscription->id => 'invalid'],
+        ])->assertSessionHasErrors('subscriptions.'.$subscription->id);
+        $this->get(route('subscriptions.index'))->assertOk()
+            ->assertSee('aria-describedby="frequency-'.$subscription->id.'-error"', false)
+            ->assertSee('value="immediate" selected', false);
         $this->get(route('board.filter', ['filter' => 'scope:subscribed']))
             ->assertOk()
             ->assertSee($this->thread->name);

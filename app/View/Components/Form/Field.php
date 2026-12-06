@@ -15,8 +15,10 @@ class Field extends Component
         public string $label,
         public ?string $hint = null,
         ?string $errorKey = null,
+        bool $showError = true,
+        public bool $hideLabel = false,
     ) {
-        $this->error = session()->get('errors')?->first($errorKey ?? $id) ?: null;
+        $this->error = $showError ? (session()->get('errors')?->first($errorKey ?? $id) ?: null) : null;
     }
 
     public function controlAttributes(?ComponentAttributeBag $attributes = null): ComponentAttributeBag

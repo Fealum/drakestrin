@@ -212,6 +212,7 @@ async function checkPageGrid(page, name, width) {
             start: main.left + padding,
             width: main.width - 2 * padding,
             title: bounds('#page-title'),
+            welcomeCopy: bounds('.index-welcome-copy'),
             brand: bounds('#site-brand > a'),
             navigation: bounds('#nav > ul'),
             account: bounds('#userbar'),
@@ -224,7 +225,7 @@ async function checkPageGrid(page, name, width) {
     }, readingSelector);
     const aligned = (actual, expected, message) => assert.ok(Math.abs(actual - expected) <= 1, `${name} at ${width}px: ${message}`);
 
-    aligned(geometry.title.left, geometry.start, 'the page title starts at the content edge');
+    aligned(geometry.title.left, geometry.welcomeCopy?.left ?? geometry.start, 'the page title starts at the edge of its content column');
     aligned(geometry.brand.left, geometry.start, 'the banner link starts at the content edge');
     if (geometry.navigation) {
         aligned(geometry.navigation.left, geometry.start, 'the desktop navigation starts at the content edge');
@@ -357,6 +358,47 @@ async function checkCharacterBackgrounds(page) {
     }
 }
 
+async function checkConfirmation(page) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, pages.composer);
+    const deleteLink = page.locator('.forum-post a[href*="/post/delete/"]').first();
+    const confirmationUrl = await deleteLink.getAttribute('href');
+    await open(page, confirmationUrl);
+    const preview = page.locator('article.forum-post');
+    const avatar = preview.locator(':scope > img');
+    const content = preview.locator(':scope > .postcontent');
+    const wideAvatar = await avatar.boundingBox();
+    assert.ok((await content.boundingBox()).x >= wideAvatar.x + wideAvatar.width, 'the preview keeps the avatar beside the text');
+    const form = page.locator('form[name="deletepost"]');
+    assert.equal(await form.locator('input[name="delete"]').inputValue(), '1');
+    assert.ok(await form.getByRole('button', { name: 'Beitrag löschen', exact: true }).isEnabled());
+    await page.setViewportSize({ width: 320, height: 900 });
+    const narrowAvatar = await avatar.boundingBox();
+    assert.ok((await content.boundingBox()).y >= narrowAvatar.y + narrowAvatar.height - 1, 'the preview stacks at narrow widths');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.screenshot({ path: join(output, 'post-confirmation-320.png'), animations: 'disabled', fullPage: true });
+    const cancel = form.getByRole('link', { name: 'Abbrechen', exact: true });
+    await Promise.all([page.waitForURL(/\/thread\/view\/.*#post\d+$/), cancel.press('Enter')]);
+    assert.equal(await page.locator(new URL(page.url()).hash).count(), 1);
+}
+
+async function checkForumSearchFields(page) {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await open(page, pages.topics);
+    const filter = page.getByRole('search', { name: 'Themen suchen' });
+    await filter.getByLabel('Thementitel', { exact: true }).fill('Composer Browser Test');
+    const date = filter.getByLabel('Erstellt am oder seit ...', { exact: true });
+    if (!await date.isVisible()) await filter.getByText('Erweiterte Filter', { exact: true }).click();
+    await date.fill('7d');
+    await Promise.all([
+        page.waitForNavigation(),
+        filter.getByRole('button', { name: 'Filtern', exact: true }).click(),
+    ]);
+    assert.equal(await filter.getByLabel('Thementitel', { exact: true }).inputValue(), 'Composer Browser Test');
+    assert.equal(await date.inputValue(), '7d');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
+
 async function checkPagination(page) {
     await page.setViewportSize({ width: 320, height: 900 });
     const url = `/thread/view/${fixture.thread}`;
@@ -420,6 +462,7 @@ try {
                 await checkAccountMenu(page, true, 1440);
                 await checkContainerLayouts(page);
                 await checkCharacterBackgrounds(page);
+                await checkConfirmation(page);
             }
         }
         await context.close();
@@ -433,6 +476,7 @@ try {
         await login(page);
         await checkNavigation(page, true, false);
         await checkCharacterList(page, false);
+        await checkForumSearchFields(page);
         await open(page, pages.atlas);
         assert.ok(await page.locator('#territory_children a').first().isVisible());
         await context.close();

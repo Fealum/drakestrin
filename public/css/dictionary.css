@@ -17,12 +17,6 @@
 	margin: 0;
 }
 
-.dictionary-key-search input[type="search"] {
-	box-sizing: border-box;
-	min-inline-size: min(18rem, 100%);
-	max-width: 100%;
-}
-
 .dictionary-key-results {
 	margin-top: 0.9375rem;
 	padding-left: 0;

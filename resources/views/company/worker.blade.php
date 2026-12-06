@@ -77,16 +77,7 @@
 
     @if ($canAssignLabour && $workload < 1)
     <h3>Arbeit zuweisen</h3>
-    @if ($errors->any())
-    <div class="notice notice_error">
-        <p>Die Arbeit konnte nicht zugewiesen werden:</p>
-        <ul>
-            @foreach ($errors->all() as $error)
-            <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-    @endif
+    <x-validation-errors heading="Die Arbeit konnte nicht zugewiesen werden:" />
     @if ($labours->isNotEmpty())
     <form name="assignlabour" action="{{ route('company.assign_labour', $worker) }}" method="post">
         @csrf

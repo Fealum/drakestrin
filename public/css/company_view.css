@@ -495,29 +495,6 @@
 	margin-block: .75rem;
 }
 
-[id^="company-edit-site-"] [data-dialog-content] label,
-#company-add-site label {
-	display: grid;
-	gap: .35rem;
-	inline-size: auto;
-	padding: 0;
-	text-align: start;
-}
-
-[id^="company-edit-site-"] [data-dialog-content] input:not([type="hidden"]),
-[id^="company-edit-site-"] [data-dialog-content] select,
-#company-add-site input:not([type="hidden"]),
-#company-add-site select {
-	box-sizing: border-box;
-	inline-size: 100%;
-	min-inline-size: 0;
-}
-
-[id^="site-"][id$="-relocation-help"] {
-	font-size: .85rem;
-	color: #555;
-}
-
 [data-dialog-content] form + form {
 	margin-block-start: 1rem;
 }
@@ -530,9 +507,19 @@
 	margin: 0.75rem 0;
 }
 
-#company-add-site form > label {
+#company-add-site form > .form-field {
 	flex: 1 1 16rem;
 	min-inline-size: 0;
+	grid-template-columns: minmax(0, 1fr);
+	margin: 0;
+}
+
+#company-add-site .form-field > label {
+	text-align: start;
+}
+
+#company-add-site .form-field > .alert {
+	grid-column: 1;
 }
 
 .company-inventory-heading-icon {

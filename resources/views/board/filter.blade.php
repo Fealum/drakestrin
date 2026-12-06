@@ -49,12 +49,14 @@
     </x-slot:js>
 
     <div class="forum-index">
-        <form id="filter" role="search" aria-label="Themen suchen" method="post" action="{{ route('board.setfilter') }}">
+        <form id="filter" role="search" aria-label="Themen suchen" class="form-fields" method="post" action="{{ route('board.setfilter') }}">
             @csrf
-            <label for="board-search-title">Thementitel</label>
-            <input id="board-search-title" type="search" name="title" value="{{ $filters['title'] }}">
-            <label for="board-search-message">Beitragstext</label>
-            <input id="board-search-message" type="search" name="message" value="{{ $filters['message'] }}">
+            <x-form.field id="board-search-title" label="Thementitel" error-key="title">
+                <input {{ $component->controlAttributes() }} type="search" name="title" value="{{ $filters['title'] }}">
+            </x-form.field>
+            <x-form.field id="board-search-message" label="Beitragstext" error-key="message">
+                <input {{ $component->controlAttributes() }} type="search" name="message" value="{{ $filters['message'] }}">
+            </x-form.field>
             <x-button type="submit">Suchen</x-button>
             @guest
                 <a href="{{ route('register') }}">Mitspielen</a>
@@ -128,13 +130,14 @@
                     'selectedIds' => $filters['char_last'],
                 ])
 
-                <label for="date_first">Erstellt am oder seit ...</label>
-                <input type="text" id="date_first" name="date_first" placeholder="7d oder 01.01.2026-31.01.2026" value="{{ $filters['date_first'] }}">
+                <x-form.field id="date_first" label="Erstellt am oder seit ...">
+                    <input {{ $component->controlAttributes() }} type="text" name="date_first" placeholder="7d oder 01.01.2026-31.01.2026" value="{{ $filters['date_first'] }}">
+                </x-form.field>
 
-                <label for="date_last">Letzter Beitrag am oder seit ...</label>
-                <input type="text" id="date_last" name="date_last" placeholder="7d oder 01.01.2026-31.01.2026" value="{{ $filters['date_last'] }}">
-
-                <input type="submit" name="submit" value="Filtern">
+                <x-form.field id="date_last" label="Letzter Beitrag am oder seit ...">
+                    <input {{ $component->controlAttributes() }} type="text" name="date_last" placeholder="7d oder 01.01.2026-31.01.2026" value="{{ $filters['date_last'] }}">
+                </x-form.field>
+                <x-button type="submit" name="submit" value="Filtern">Filtern</x-button>
             </details>
         </form>
 

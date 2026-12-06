@@ -1,5 +1,4 @@
 <x-main-layout :title="'Wort »'.$word->word.'« löschen'">
-    <h3>Sicher?</h3>
     <p>Bist Du Dir sicher, dass Du dieses Wort löschen möchtest?</p>
     <p>Bei einer Löschung werden folgende Verknüpfungen ebenfalls gelöscht:</p>
     <ul>
@@ -25,6 +24,6 @@
     <form name="deletedictionary" action="{{ route('dictionary.delete', $word) }}" method="post">
         @csrf
         <input type="hidden" name="delete" value="1" />
-        <p><input type="submit" value="Wort löschen" name="submit" /></p>
+        <x-confirmation-actions :cancel-href="route('dictionary.view', $word)" label="Wort löschen" name="submit" value="Wort löschen" />
     </form>
 </x-main-layout>

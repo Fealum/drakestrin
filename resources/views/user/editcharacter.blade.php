@@ -1,6 +1,7 @@
 <x-main-layout :title="'»'.$character->name.'« bearbeiten'" alt-title="Charakter bearbeiten" css="user_edit">
-    <form name="editcharacter" action="{{ route('user.edit_character', $character) }}" method="post" enctype="multipart/form-data">
+    <form class="form-fields" name="editcharacter" action="{{ route('user.edit_character', $character) }}" method="post" enctype="multipart/form-data">
         @csrf
+        <x-validation-errors />
 
         <h3>Avatar</h3>
         @if ($character->avatar)
@@ -16,31 +17,26 @@
         @error('avatar') <p class="notice notice_error">{{ $message }}</p> @enderror
 
         <h3>Informationen</h3>
-        <p><textarea name="usertext">{{ old('usertext', $character->usertext) }}</textarea></p>
-        <p>
-            <label for="gender">Geschlecht: </label>
-            <select name="gender" id="gender">
+        <x-form.field id="usertext" label="Charakterbeschreibung">
+            <textarea {{ $component->controlAttributes() }} name="usertext">{{ old('usertext', $character->usertext) }}</textarea>
+        </x-form.field>
+        <x-form.field id="gender" label="Geschlecht">
+            <select {{ $component->controlAttributes() }} name="gender">
                 <option label="keine Angabe" value="0" @selected((int) old('gender', $character->gender) === 0)>keine Angabe</option>
                 <option label="männlich" value="1" @selected((int) old('gender', $character->gender) === 1)>männlich</option>
                 <option label="weiblich" value="2" @selected((int) old('gender', $character->gender) === 2)>weiblich</option>
             </select>
-        </p>
-        <p>
-            <label for="birthday">Geburtsjahr</label>
-            <input type="text" name="birthday" id="birthday" value="{{ old('birthday', $character->birthday) }}">
-            @error('birthday') <span class="small">{{ $message }}</span> @enderror
-        </p>
+        </x-form.field>
+        <x-form.field id="birthday" label="Geburtsjahr">
+            <input {{ $component->controlAttributes() }} type="text" name="birthday" value="{{ old('birthday', $character->birthday) }}">
+        </x-form.field>
         @include('user._character-background')
-        <p>
-            <label for="interests">Interessen</label>
-            <input type="text" name="interests" id="interests" value="{{ old('interests', $character->interests) }}">
-        </p>
-        <p>
-            <label for="work">Amt oder Beruf <small>(freiwillig)</small></label>
-            @include('user._character-work')
-        </p>
+        <x-form.field id="interests" label="Interessen">
+            <input {{ $component->controlAttributes() }} type="text" name="interests" value="{{ old('interests', $character->interests) }}">
+        </x-form.field>
+        @include('user._character-work')
         <input type="hidden" name="edit" value="1">
-        <input type="submit" value="Ändern">
+        <x-button type="submit">Ändern</x-button>
     </form>
 
     <h3>Nutzerkonto</h3>

@@ -1,7 +1,7 @@
 <x-main-layout title="Neue Kontaktmöglichkeit erstellen">
-    <form name="createusercontact" action="{{ route('user.create_contact', $user) }}" method="post">
+    <form class="form-fields" name="createusercontact" action="{{ route('user.create_contact', $user) }}" method="post">
         @csrf
         @include('user._contact-form-fields', ['contact' => null, 'protocols' => $protocols])
-        <p><input type="submit" value="Neue Kontaktmöglichkeit erstellen" name="submit"></p>
+        <x-button type="submit" name="submit" value="Neue Kontaktmöglichkeit erstellen">Neue Kontaktmöglichkeit erstellen</x-button>
     </form>
 </x-main-layout>

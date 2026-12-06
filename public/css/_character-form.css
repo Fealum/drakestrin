@@ -10,23 +10,6 @@
     font-weight: bold;
 }
 
-:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset > p > label,
-form[name="editcharacter"] label[for="work"] {
-    display: block;
-    width: auto;
-    text-align: left;
-}
-
-form[name="createcharacter"] > fieldset > legend > label {
-    width: auto;
-    padding: 0;
-    text-align: left;
-}
-
-:is(form[name="createcharacter"], form[name="editcharacter"]) > fieldset input {
-    max-width: 100%;
-}
-
 fieldset:has(> .background-picker) {
     container: character-background / inline-size;
 }

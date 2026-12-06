@@ -265,6 +265,10 @@ try {
             assert.ok(page.url().endsWith('#company-add-site'));
             assert.ok(await newSite.isVisible());
             assert.equal(await newSite.locator('input[name="name"]').inputValue(), 'Zusatzstandort');
+            assert.equal(await newSite.getByLabel('Ort', { exact: true }).getAttribute('aria-describedby'), 'company-add-site-location-error');
+            assert.ok(await newSite.locator('#company-add-site-location-error').isVisible());
+            assert.equal(await page.locator('#company-validation-errors').count(), 1);
+            assert.ok(await newSite.getByRole('alert').isVisible());
             await headquarters.click();
             await tabs.screenshot({ path: '/artifacts/company-site-tabs-' + width + '-' + javaScriptEnabled + '.png' });
             assert.ok(await page.getByText('Wayront Sayarmel', { exact: true }).isVisible());

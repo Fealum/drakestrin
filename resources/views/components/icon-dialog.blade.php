@@ -1,4 +1,4 @@
-@props(['id', 'icon', 'label', 'open' => false, 'danger' => false])
+@props(['id', 'icon', 'label', 'open' => false, 'danger' => false, 'errorSummaryId' => null])
 
 @pushOnce('feature-scripts')
     <script defer src="{{ \App\Support\PublicAsset::url('js/disclosure-dialog.js') }}"></script>
@@ -8,7 +8,7 @@
     <section data-dialog-content @if($danger) data-danger @endif aria-labelledby="{{ $id }}-title">
         <h4 id="{{ $id }}-title">{{ $label }}</h4>
         @if ($open && isset($errors) && $errors->any())
-        <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        <x-validation-errors :id="$errorSummaryId ?? $id.'-errors'" />
         @endif
         {{ $slot }}
         <footer data-dialog-controls hidden>

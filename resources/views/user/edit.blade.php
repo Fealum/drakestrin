@@ -1,6 +1,7 @@
 <x-main-layout :title="'»'.$user->name.'« bearbeiten'" alt-title="Nutzer bearbeiten" css="user_edit">
-    <form name="edituser" action="{{ route('user.edit', $user) }}" method="post">
+    <form class="form-fields" name="edituser" action="{{ route('user.edit', $user) }}" method="post">
         @csrf
+        <x-validation-errors />
 
         <h3>Avatar</h3>
         <p>Avatar des folgenden Charakters als Nutzeravatar benutzen</p>
@@ -20,35 +21,31 @@
         @endif
 
         <h3>Informationen</h3>
-        <p><textarea name="usertext">{{ old('usertext', $user->usertext) }}</textarea></p>
-        <p>
-            <label for="gender">Geschlecht: </label>
-            <select name="gender" id="gender">
+        <x-form.field id="usertext" label="Profiltext">
+            <textarea {{ $component->controlAttributes() }} name="usertext">{{ old('usertext', $user->usertext) }}</textarea>
+        </x-form.field>
+        <x-form.field id="gender" label="Geschlecht">
+            <select {{ $component->controlAttributes() }} name="gender">
                 <option label="keine Angabe" value="0" @selected((int) old('gender', $user->gender) === 0)>keine Angabe</option>
                 <option label="männlich" value="1" @selected((int) old('gender', $user->gender) === 1)>männlich</option>
                 <option label="weiblich" value="2" @selected((int) old('gender', $user->gender) === 2)>weiblich</option>
                 <option label="anderes" value="3" @selected((int) old('gender', $user->gender) === 3)>anderes</option>
             </select>
-        </p>
-        <p>
-            <label for="birthday">Geburtsjahr</label>
-            <input type="text" name="birthday" id="birthday" value="{{ old('birthday', $user->birthday) }}">
-            @error('birthday') <span class="small">{{ $message }}</span> @enderror
-        </p>
-        <p>
-            <label for="location">Herkunft</label>
-            <input type="text" name="location" id="location" value="{{ old('location', $user->location) }}">
-        </p>
-        <p>
-            <label for="interests">Interessen</label>
-            <input type="text" name="interests" id="interests" value="{{ old('interests', $user->interests) }}">
-        </p>
-        <p>
-            <label for="work">Amt oder Beruf</label>
-            <input type="text" name="work" id="work" value="{{ old('work', $user->work) }}">
-        </p>
+        </x-form.field>
+        <x-form.field id="birthday" label="Geburtsjahr">
+            <input {{ $component->controlAttributes() }} type="text" name="birthday" value="{{ old('birthday', $user->birthday) }}">
+        </x-form.field>
+        <x-form.field id="location" label="Herkunft">
+            <input {{ $component->controlAttributes() }} type="text" name="location" value="{{ old('location', $user->location) }}">
+        </x-form.field>
+        <x-form.field id="interests" label="Interessen">
+            <input {{ $component->controlAttributes() }} type="text" name="interests" value="{{ old('interests', $user->interests) }}">
+        </x-form.field>
+        <x-form.field id="work" label="Amt oder Beruf">
+            <input {{ $component->controlAttributes() }} type="text" name="work" value="{{ old('work', $user->work) }}">
+        </x-form.field>
         <input type="hidden" name="edit" value="1">
-        <input type="submit" value="Ändern">
+        <x-button type="submit">Ändern</x-button>
     </form>
 
     <h3>Nutzerkonto</h3>

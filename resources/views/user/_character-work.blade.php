@@ -1,2 +1,3 @@
-<input type="text" name="work" id="work" maxlength="250" value="{{ old('work', $character->work ?? '') }}">
-@error('work') <span class="notice notice_error">{{ $message }}</span> @enderror
+<x-form.field id="work" label="Amt oder Beruf" hint="Freiwillig">
+    <input {{ $component->controlAttributes() }} type="text" name="work" maxlength="250" value="{{ old('work', $character->work ?? '') }}">
+</x-form.field>

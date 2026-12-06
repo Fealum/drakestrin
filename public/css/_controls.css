@@ -75,13 +75,13 @@
 	padding: 0;
 }
 
-.form-fields .form-field > label {
+.form-fields .form-field > label:not(.visually-hidden) {
 	inline-size: auto;
 	padding: 0;
 	text-align: start;
 }
 
-.form-fields .form-field > :where(input:not([type="hidden"]), select, textarea) {
+.form-fields .form-field > :where(input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea) {
 	box-sizing: border-box;
 	inline-size: 100%;
 	min-inline-size: 0;
@@ -92,7 +92,7 @@
 	font: inherit;
 }
 
-.form-fields .form-field > :where(input:not([type="hidden"]), select) {
+.form-fields .form-field > :where(input:not([type="hidden"], [type="checkbox"], [type="radio"]), select) {
 	min-block-size: var(--button-min-height);
 }
 
@@ -106,27 +106,43 @@
 	border-color: var(--control-danger);
 }
 
-.form-fields .form-field > :is(.form-field-hint, .alert) {
+.form-field > :is(.form-field-hint, .alert) {
 	margin: 0;
 	padding: 0;
 	font: .85rem/1.4 var(--font-interface);
 }
 
-.form-fields .form-field > .alert {
+.form-field > .alert {
 	color: var(--control-danger);
 }
 
+.form-fields .form-field:has(> input[type="checkbox"]) {
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: .5rem;
+}
+
+.form-fields .form-field:has(> input[type="checkbox"]) > :is(label, .form-field-hint, .alert) {
+	grid-column: 2;
+}
+
+.form-fields .form-field > input[type="checkbox"] {
+	grid-column: 1;
+	grid-row: 1;
+	align-self: start;
+	margin-block-start: .45em;
+}
+
 @container form-fields (inline-size > 36rem) {
-	.form-fields .form-field:not(:has(> textarea)) {
+	.form-fields .form-field:not(:has(> textarea, > input[type="checkbox"])) {
 		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		align-items: baseline;
 	}
 
-	.form-fields .form-field:not(:has(> textarea)) > label {
+	.form-fields .form-field:not(:has(> textarea, > input[type="checkbox"])) > label:not(.visually-hidden) {
 		text-align: end;
 	}
 
-	.form-fields .form-field:not(:has(> textarea)) > :is(.form-field-hint, .alert) {
+	.form-fields .form-field:not(:has(> textarea, > input[type="checkbox"])) > :is(.form-field-hint, .alert) {
 		grid-column: 2;
 	}
 }

@@ -21,15 +21,6 @@
 	font: 0.75em/1.25em Linux Biolinum;
 }
 
-#filter input {
-	width: calc(100% - 10px);
-	background: var(--color-muted-surface);
-	border: none;
-	padding: 0 5px;
-	margin: 5px 0;
-	font-family: Linux Biolinum;
-}
-
 #filter #scope {
 	display: flex;
 	gap: 1em;
@@ -150,13 +141,34 @@
 	position: relative;
 }
 
-#filter .person-filter > label,
-#filter > details > label,
-#filter > label {
+#filter .person-filter > label {
 	display: block;
 	padding: 0;
 	margin-top: 0.8em;
 	cursor: default;
+}
+
+#filter .person-filter input:not([type="hidden"]) {
+	box-sizing: border-box;
+	inline-size: 100%;
+	background: var(--color-muted-surface);
+	border: 0;
+	padding-inline: 5px;
+	margin-block: 5px;
+	font-family: Linux Biolinum;
+}
+
+#filter .form-field {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+#filter .form-field > label {
+	text-align: start;
+	cursor: default;
+}
+
+#filter .form-field > .alert {
+	grid-column: 1;
 }
 
 .js #filter .person-filter-ids {

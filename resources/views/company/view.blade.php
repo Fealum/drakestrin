@@ -1,4 +1,5 @@
 <x-main-layout :title="$company->name" css="company_view" :paginator="$transfers">
+    @php($companyErrorsId = 'company-validation-errors')
     @push('scripts')
     <script defer src="{{ asset('js/company-site-navigation.js') }}"></script>
     @endpush
@@ -20,12 +21,6 @@
         <x-icon-action icon="edit" label="Betrieb bearbeiten" :href="route('company.edit', $company)" />
     </x-slot:headingActions>
     @endif
-    @if ($errors->any())
-    <div class="notice notice_error">
-        <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    </div>
-    @endif
-
     @if (filled($company->description))
     <p id="company-introduction">{{ $company->description }}</p>
     @endif
@@ -36,7 +31,7 @@
         <header>
             <h3 id="company-owners-heading">Eigentümer</h3>
             @if ($canManageOwners)
-            <x-icon-dialog id="company-add-owner" icon="create" label="Miteigentümer ernennen" :open="old('_company_dialog') === 'company-add-owner'">
+            <x-icon-dialog id="company-add-owner" icon="create" label="Miteigentümer ernennen" :open="old('_company_dialog') === 'company-add-owner'" :error-summary-id="$companyErrorsId">
                 <form action="{{ route('company.owner.store', $company) }}" method="post">
                     @csrf
                     <input type="hidden" name="_company_dialog" value="company-add-owner">
@@ -51,7 +46,7 @@
             <li>
                 <x-character-link :character="$owner->character" />
                 @if (auth()->check() && (int) $owner->character?->user_id === (int) auth()->id() && $company->owners->count() > 1)
-                <x-icon-dialog id="company-leave-owner-{{ $owner->id }}" icon="delete" label="Als Eigentümer ausscheiden" :danger="true" :open="old('_company_dialog') === 'company-leave-owner-'.$owner->id">
+                <x-icon-dialog id="company-leave-owner-{{ $owner->id }}" icon="delete" label="Als Eigentümer ausscheiden" :danger="true" :open="old('_company_dialog') === 'company-leave-owner-'.$owner->id" :error-summary-id="$companyErrorsId">
                     <form action="{{ route('company.owner.destroy', ['company' => $company, 'owner' => $owner]) }}" method="post">
                         @csrf @method('delete')
                         <input type="hidden" name="_company_dialog" value="company-leave-owner-{{ $owner->id }}">
@@ -72,7 +67,7 @@
         <header>
             <h3 id="company-representatives-heading">Geschäftsführung</h3>
             @if ($canManageManagers)
-            <x-icon-dialog id="company-add-manager" icon="create" label="Geschäftsführung ernennen" :open="old('_company_dialog') === 'company-add-manager'">
+            <x-icon-dialog id="company-add-manager" icon="create" label="Geschäftsführung ernennen" :open="old('_company_dialog') === 'company-add-manager'" :error-summary-id="$companyErrorsId">
                 <form action="{{ route('company.representative.store', $company) }}" method="post">
                     @csrf
                     <input type="hidden" name="_company_dialog" value="company-add-manager">
@@ -125,17 +120,25 @@
         @include('company._site', ['site' => $site])
         @endforeach
         @if ($canManage)
+        @php($addingSite = old('_company_dialog') === 'company-add-site')
         <section id="company-add-site" aria-labelledby="company-add-site-heading" data-site-panel>
             <h3 id="company-add-site-heading">Weiteren Standort anlegen</h3>
-            <form action="{{ route('company.site.store', $company) }}" method="post">
+            @if ($addingSite)
+                <x-validation-errors :id="$companyErrorsId" />
+            @endif
+            <form class="form-fields" action="{{ route('company.site.store', $company) }}" method="post">
                 @csrf
-                <label>Name <input name="name" value="{{ old('_company_dialog') === 'company-add-site' ? old('name') : '' }}" maxlength="255" required></label>
                 <input type="hidden" name="_company_dialog" value="company-add-site">
-                <label>Ort
-                    <select name="location_id" required>
-                        @foreach ($locations as $location)<option value="{{ $location['id'] }}" @selected(old('_company_dialog') === 'company-add-site' && (int) old('location_id') === (int) $location['id'])>{{ $location['label'] }}</option>@endforeach
+                <x-form.field id="company-add-site-name" label="Name" error-key="name" :show-error="$addingSite">
+                    <input {{ $component->controlAttributes() }} name="name" value="{{ $addingSite ? old('name') : '' }}" maxlength="255" required>
+                </x-form.field>
+                <x-form.field id="company-add-site-location" label="Ort" error-key="location_id" :show-error="$addingSite">
+                    <select {{ $component->controlAttributes() }} name="location_id" required>
+                        @foreach ($locations as $location)
+                        <option value="{{ $location['id'] }}" @selected($addingSite && (int) old('location_id') === (int) $location['id'])>{{ $location['label'] }}</option>
+                        @endforeach
                     </select>
-                </label>
+                </x-form.field>
                 <x-button type="submit">Standort anlegen</x-button>
                 @if ($company->sites->count() === 1)
                 <a href="#site-{{ $company->sites->first()->id }}">Abbrechen</a>
@@ -146,4 +149,7 @@
     </section>
 
     @include('transfer._ledger', ['transfers' => $transfers, 'heading' => 'Warenverkehr des Betriebs'])
+
+    {{-- Active forms render this summary first. Otherwise it belongs above the page content. --}}
+    <x-slot:feedback><x-validation-errors :id="$companyErrorsId" /></x-slot:feedback>
 </x-main-layout>

@@ -3,9 +3,7 @@
         @if ($page->id === $obj->id)
         disabled="disabled"
         @endif
-        @if ($obj->parent && $page->id === $obj->parent->id)
-        selected="selected"
-        @endif
+        @selected((int) old('parent', $obj->page_id) === $page->id)
         >
         @for ($i = 0; $i < $level; $i++)
         —

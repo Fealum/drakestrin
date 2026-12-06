@@ -2,6 +2,6 @@
     <p>Bist Du Dir sicher, dass Du diese Seite löschen möchtest?</p>
     <form name="deleteEncyclopedia" action="{{ route('encyclopedia.delete', $page) }}" method="post">
         @csrf
-        <p><input type="submit" value="Seite löschen" name="submit" /></p>
+        <x-confirmation-actions :cancel-href="route('encyclopedia.view', $page)" label="Seite löschen" name="submit" value="Seite löschen" />
     </form>
 </x-main-layout>

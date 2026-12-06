@@ -138,6 +138,9 @@ class DictionaryTest extends TestCase
     public function test_dictionary_create_stores_word_when_permission_allows_it(): void
     {
         $this->setPermitStandard('createdictionary', 2);
+        $this->get('/dictionary/create')->assertOk()
+            ->assertSee('for="word"', false)
+            ->assertSee('for="advanced"', false);
 
         $word = $this->prefix . '_created_word';
 
@@ -161,6 +164,9 @@ class DictionaryTest extends TestCase
     public function test_dictionary_edit_updates_word_when_permission_allows_it(): void
     {
         $this->setPermitStandard('editdictionary', 2);
+        $this->get('/dictionary/edit/' . $this->wordFromId)->assertOk()
+            ->assertSee('for="word"', false)
+            ->assertSee('value="'.$this->prefix.'_from_word"', false);
 
         $response = $this->post('/dictionary/edit/' . $this->wordFromId, [
             'language_id' => $this->languageFromId,

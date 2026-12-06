@@ -19,9 +19,7 @@
         'selected' => old('origin_territory_id', $savedOrigin),
         'prompt' => 'Wähle eine Herkunft, um ihre Beschreibung zu lesen.',
     ])
-    <p>
-        <label for="location">Genauerer Herkunftsort</label>
-        <input type="text" name="location" id="location" maxlength="250" value="{{ old('location', $character->location ?? '') }}">
-        @error('location') <span class="notice notice_error">{{ $message }}</span> @enderror
-    </p>
+    <x-form.field id="location" label="Genauerer Herkunftsort">
+        <input {{ $component->controlAttributes() }} type="text" name="location" maxlength="250" value="{{ old('location', $character->location ?? '') }}">
+    </x-form.field>
 </fieldset>

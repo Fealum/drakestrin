@@ -112,6 +112,7 @@
 		@if (session('status'))
 		<p class="notice notice_success">{{ session('status') }}</p>
 		@endif
+		{{ $feedback ?? '' }}
 		{{ $slot }}
 	</main>
 	<footer class="site-footer">

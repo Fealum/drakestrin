@@ -1,11 +1,5 @@
 <x-main-layout :title="$location->name . ' löschen'">
-    @if ($errors->any())
-    <ul class="errors">
-        @foreach ($errors->all() as $error)
-        <li>{{ $error }}</li>
-        @endforeach
-    </ul>
-    @endif
+    <x-validation-errors />
 
     <p>Soll der Ort &raquo;{{ $location->name }}&laquo; wirklich gelöscht werden?</p>
 
@@ -19,6 +13,6 @@
 
     <form action="{{ route('location.delete', $location) }}" method="post">
         @csrf
-        <input type="submit" value="Ort löschen" @disabled($location->children->isNotEmpty() || $location->inventory->isNotEmpty())>
+        <x-confirmation-actions :cancel-href="route('location.view', $location)" label="Ort löschen" :disabled="$location->children->isNotEmpty() || $location->inventory->isNotEmpty()" />
     </form>
 </x-main-layout>

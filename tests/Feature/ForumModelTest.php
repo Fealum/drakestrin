@@ -2426,6 +2426,9 @@ class ForumModelTest extends TestCase
         $deletePage->assertOk();
         $deletePage->assertSee('letzte Beitrag');
         $deletePage->assertSee('wird auch das Thema gelöscht');
+        $deletePage->assertSee('class="post forum-post"', false);
+        $deletePage->assertSee('href="'.route('post.view', $this->postId).'" class="button">Abbrechen', false);
+        $deletePage->assertSee('name="delete" value="1"', false);
 
         $deleteResponse = $this->post('/post/delete/'.$this->postId, [
             'delete' => '1',

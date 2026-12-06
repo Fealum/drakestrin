@@ -8,22 +8,26 @@
     @endunless
 
     @can('update', $site)
-    <x-icon-dialog id="company-edit-site-{{ $site->id }}" icon="edit" label="Standort bearbeiten" :open="old('_company_dialog') === 'company-edit-site-'.$site->id">
-        <form action="{{ route('company.site.update', ['company' => $company, 'site' => $site]) }}" method="post">
+    @php($siteFormId = 'company-edit-site-'.$site->id)
+    @php($editingSite = old('_company_dialog') === $siteFormId)
+    <x-icon-dialog :id="$siteFormId" icon="edit" label="Standort bearbeiten" :open="$editingSite" :error-summary-id="$companyErrorsId">
+        <form class="form-fields" action="{{ route('company.site.update', ['company' => $company, 'site' => $site]) }}" method="post">
             @csrf @method('put')
-            <input type="hidden" name="_company_dialog" value="company-edit-site-{{ $site->id }}">
-            <label>Name <input name="name" value="{{ old('_company_dialog') === 'company-edit-site-'.$site->id ? old('name', $site->name) : $site->name }}" maxlength="255" required></label>
-            <label>Ort
-                <select name="location_id" @disabled(!$canRelocateSite) required @unless($canRelocateSite) aria-describedby="site-{{ $site->id }}-relocation-help" @endunless>
+            <input type="hidden" name="_company_dialog" value="{{ $siteFormId }}">
+            <x-form.field :id="$siteFormId.'-name'" label="Name" error-key="name" :show-error="$editingSite">
+                <input {{ $component->controlAttributes() }} name="name" value="{{ $editingSite ? old('name', $site->name) : $site->name }}" maxlength="255" required>
+            </x-form.field>
+            <x-form.field :id="$siteFormId.'-location'" label="Ort" error-key="location_id" :show-error="$editingSite"
+                :hint="$canRelocateSite ? null : 'Der Ort kann nur ohne Inventar, Beschäftigte oder laufende Frachtfahrten geändert werden.'">
+                <select {{ $component->controlAttributes() }} name="location_id" @disabled(!$canRelocateSite) required>
                     <option value="">Ort auswählen</option>
                     @foreach ($locations as $location)
-                    <option value="{{ $location['id'] }}" @selected((int) ($canRelocateSite && old('_company_dialog') === 'company-edit-site-'.$site->id ? old('location_id', $site->location_id) : $site->location_id) === (int) $location['id'])>{{ $location['label'] }}</option>
+                    <option value="{{ $location['id'] }}" @selected((int) ($canRelocateSite && $editingSite ? old('location_id', $site->location_id) : $site->location_id) === (int) $location['id'])>{{ $location['label'] }}</option>
                     @endforeach
                 </select>
-            </label>
+            </x-form.field>
             @unless ($canRelocateSite)
             <input type="hidden" name="location_id" value="{{ $site->location_id }}">
-            <p id="site-{{ $site->id }}-relocation-help">Der Ort kann nur ohne Inventar, Beschäftigte oder laufende Frachtfahrten geändert werden.</p>
             @endunless
             <x-button type="submit">Standort speichern</x-button>
         </form>
@@ -69,7 +73,7 @@
             @if ($calendar->local($shiftStart)->toDateString() !== $calendar->local($shiftEnd)->toDateString()) (bis zum Folgetag) @endif
         </span>
         @can('update', $site)
-        <x-icon-dialog :id="$scheduleId" icon="edit" label="Arbeitszeit ändern" :open="$reopenSchedule">
+        <x-icon-dialog :id="$scheduleId" icon="edit" label="Arbeitszeit ändern" :open="$reopenSchedule" :error-summary-id="$companyErrorsId">
             <form action="{{ route('company.site.schedule', ['company' => $company, 'site' => $site]) }}" method="post">
                 @csrf
                 <input type="hidden" name="_company_dialog" value="{{ $scheduleId }}">
@@ -114,7 +118,7 @@
             @if ($canManageSiteRepresentatives)
             @php($appointmentId = 'site-'.$site->id.'-appoint-representative')
             @php($reopenAppointment = old('_company_dialog') === $appointmentId)
-            <x-icon-dialog :id="$appointmentId" icon="create" label="Standortvertretung ernennen" :open="$reopenAppointment">
+            <x-icon-dialog :id="$appointmentId" icon="create" label="Standortvertretung ernennen" :open="$reopenAppointment" :error-summary-id="$companyErrorsId">
                 <form action="{{ route('company.representative.store', $company) }}" method="post">
                     @csrf
                     <input type="hidden" name="_company_dialog" value="{{ $appointmentId }}">
