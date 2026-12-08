@@ -7,7 +7,7 @@ Blade provides the document order and the controls for the active Laravel site. 
 | Area | Presentation sources | Behaviour and compatibility |
 | --- | --- | --- |
 | Site shell | Main Blade layout, shared typography, header photos, site logo, ornament, breadcrumb and button styles | `#nav`, `#nav-open`, `#sidebar`, `#userbar`, keyboard focus, login field names, SEO metadata, HTMX CSRF |
-| Reading and profiles | Home, encyclopedia, dictionary, user, character and register modules | Stored HTML and BBCode, translations, linked avatars, character selection, registration and password forms |
+| Reading and profiles | Home, library, dictionary, user, character and register modules | Stored HTML and BBCode, translations, linked avatars, character selection, registration and password forms |
 | Forum | Board, thread and forum post rules, action crests | Filter URLs, both paginations, `#post…`, `#post-composer`, quote action and HTMX form replacement |
 | Composer | Thread styles, reusable picker, toolbar, button and disclosure components | `#newpost`, form `intent` and `elements` names, Alpine refs, HTMX responses, ordinary submissions |
 | Kontor | Company, inventory and shared controls, SVG symbols | `#site-…`, company dialog and form IDs, selected tab and no-script fragment navigation |
@@ -31,7 +31,7 @@ Pass the same paginator to `x-main-layout` to identify subsequent pages in the d
 
 ## Page grid
 
-`--content-width` caps the shared frame and `--page-gutter` sets the minimum space at each edge. The desktop navigation, banner link and main content share those edges. The home cards and forum search use `--column-gap` within the frame. Encyclopedia articles and published post text are capped at `--reading-width`.
+`--content-width` caps the shared frame and `--page-gutter` sets the minimum space at each edge. The desktop navigation, banner link and main content share those edges. The home cards and forum search use `--column-gap` within the frame. Library articles and published post text are capped at `--reading-width`.
 
 ## Container queries
 

@@ -122,10 +122,10 @@ async function checkNavigation(page, signedIn, enhanced) {
     const trigger = page.getByRole(enhanced ? 'button' : 'link', { name: 'Hauptnavigation öffnen' });
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation', includeHidden: true });
     await trigger.click();
-    await nav.getByRole('link', { name: 'Kompendium' }).waitFor();
+    await nav.getByRole('link', { name: 'Bibliothek' }).waitFor();
     if (enhanced) {
         assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
-        assert.ok(await nav.getByRole('link', { name: 'Kompendium' }).evaluate(element => element === document.activeElement));
+        assert.ok(await nav.getByRole('link', { name: 'Bibliothek' }).evaluate(element => element === document.activeElement));
         await page.keyboard.press('Escape');
         assert.ok(await trigger.evaluate(element => element === document.activeElement));
         assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
@@ -170,7 +170,7 @@ async function checkAlternateStyles(page) {
             .forum-index { display: flex; flex-direction: row-reverse; gap: 3rem; }
             .forum-index #filter { flex: 0 0 16rem; }
             .forum-index #threads { flex: 1; background: #fff; padding: 1rem; }
-            .encyclopedia-article { display: flow-root; columns: 2; column-gap: 3rem; }
+            .library-article { display: flow-root; columns: 2; column-gap: 3rem; }
             img { max-inline-size: 100%; }
         ` });
         assert.equal(await main.evaluate(element => element.outerHTML), html);
@@ -198,7 +198,7 @@ async function checkCharacterList(page, enhanced) {
 }
 
 async function checkPageGrid(page, name, width) {
-    const readingSelector = { article: '.encyclopedia-article', thread: '.forum-post > .postcontent' }[name];
+    const readingSelector = { article: '.library-article', thread: '.forum-post > .postcontent' }[name];
     const geometry = await page.evaluate(readingSelector => {
         const main = document.querySelector('main').getBoundingClientRect();
         const padding = parseFloat(getComputedStyle(document.querySelector('main')).paddingInlineStart);

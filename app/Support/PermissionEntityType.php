@@ -10,7 +10,7 @@ use App\Models\Economy\Company;
 use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
 use App\Models\Economy\FreightTrip;
-use App\Models\Encyclopedia\Page;
+use App\Models\Library\Page;
 use App\Models\Territory\Location;
 use App\Models\Territory\Settlement;
 use App\Models\Territory\Territory;
@@ -25,7 +25,7 @@ enum PermissionEntityType: int
     case COMPANY = 2;
     case BOARD = 3;
     case GROUP = 4;
-    case ENCYCLOPEDIA_PAGE = 5;
+    case LIBRARY_PAGE = 5;
     case CHARACTER = 6;
     case COMPANY_SITE = 7;
     case COMPANY_WORKER = 8;
@@ -43,7 +43,7 @@ enum PermissionEntityType: int
             self::COMPANY => Company::class,
             self::BOARD => Board::class,
             self::GROUP => Group::class,
-            self::ENCYCLOPEDIA_PAGE => Page::class,
+            self::LIBRARY_PAGE => Page::class,
             self::CHARACTER => Character::class,
             self::COMPANY_SITE => CompanySite::class,
             self::COMPANY_WORKER => CompanyWorker::class,
@@ -63,7 +63,7 @@ enum PermissionEntityType: int
             $model instanceof Company => self::COMPANY,
             $model instanceof Board => self::BOARD,
             $model instanceof Group => self::GROUP,
-            $model instanceof Page => self::ENCYCLOPEDIA_PAGE,
+            $model instanceof Page => self::LIBRARY_PAGE,
             $model instanceof Character => self::CHARACTER,
             $model instanceof CompanySite => self::COMPANY_SITE,
             $model instanceof CompanyWorker => self::COMPANY_WORKER,

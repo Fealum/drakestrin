@@ -10,7 +10,7 @@ class Seo
         'index' => ['Drachenstein – Fantasy-Forenrollenspiel und Mikronation', 'Drachenstein ist ein deutschsprachiges Fantasy-Forenrollenspiel und eine Mikronation. Erschaffe Deinen Charakter und gestalte das Kaiserreich mit.'],
         'register' => ['Mitspielen | Kaiserreich Drachenstein', 'Lerne an einer kurzen Szene, wie das schriftliche Rollenspiel in Drachenstein funktioniert, und beginne die Anmeldung für Deinen ersten Charakter.'],
         'board' => ['Forum | Kaiserreich Drachenstein', 'Lies gemeinsam geschriebene Szenen und Diskussionen aus dem Kaiserreich Drachenstein und durchsuche das Forum nach Themen und Beiträgen.'],
-        'encyclopedia' => ['Kompendium | Kaiserreich Drachenstein', 'Entdecke Völker, Geschichte, Kultur, Provinzen und Staatsaufbau im Kompendium des Kaiserreichs Drachenstein.'],
+        'library.index' => ['Bibliothek | Kaiserreich Drachenstein', 'Durchstöbere die Bibliothek des Kaiserreichs Drachenstein mit dem Kompendium und weiteren Büchern.'],
         'territory' => ['Atlas | Kaiserreich Drachenstein', 'Erkunde die sieben Provinzen des Kaiserreichs Drachenstein und ihre Fürstentümer, Städte und Landschaften im Atlas.'],
         'dictionary' => ['Diktionar | Kaiserreich Drachenstein', 'Schlage Wörter und ihre Übersetzungen im Diktionar der drakischen Sprache des Kaiserreichs Drachenstein nach.'],
         'calendar' => ['Kalendarium | Kaiserreich Drachenstein', 'Entdecke die Zeitrechnung und das Kalendarium des Kaiserreichs Drachenstein.'],

@@ -1,4 +1,7 @@
 @if ($breadcrumbs->isNotEmpty())
+    @if (request()->routeIs('library.view'))
+        @include('breadcrumbs::json-ld')
+    @endif
     <nav id="breadcrumbs" aria-label="Brotkrumennavigation">
         <ol class="breadcrumb" role="list">
             @foreach ($breadcrumbs as $breadcrumb)

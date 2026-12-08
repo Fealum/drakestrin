@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Data\Encyclopedia;
+namespace App\Data\Library;
 
-use App\Models\Encyclopedia\Page;
+use App\Models\Library\Page;
 
 class ArticleTeaser
 {

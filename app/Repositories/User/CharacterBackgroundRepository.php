@@ -2,14 +2,13 @@
 
 namespace App\Repositories\User;
 
-use App\Models\Encyclopedia\Page;
+use App\Data\Library\PageTree;
 use App\Models\Territory\Territory;
-use App\Services\PermissionService;
-use Illuminate\Support\Collection;
+use App\Repositories\Library\PageRepository;
 
 class CharacterBackgroundRepository
 {
-    public function __construct(private PermissionService $permissions) {}
+    public function __construct(private PageRepository $pages) {}
 
     public function people(bool $forCreation = false): array
     {
@@ -25,21 +24,19 @@ class CharacterBackgroundRepository
     {
         $people = $this->people($forCreation);
         $provinceTexts = config('character_backgrounds.provinces');
-        $articleIds = collect($people)->pluck(1)->merge(collect($provinceTexts)->pluck(0))->push(4, 42)->filter();
-        $articles = Page::query()->whereKey($articleIds->unique()->values()->all())->get()->keyBy('id');
+        $tree = $this->pages->tree(auth()->user());
 
         return [
-            'people' => collect($people)->map(function (array $item) use ($articles) {
+            'people' => collect($people)->map(function (array $item) use ($tree) {
                 [$name, $articleId, $description] = $item;
 
                 return [
                     'name' => $name,
                     'description' => $description,
-                    'url' => $this->articleUrl($articles, $articleId, 4, includeStub: true),
-                ];
+                ] + $this->articleLink($tree, $articleId, 4);
             }),
             'provinces' => Territory::query()->provinces()->orderBy('name')->get(['id', 'name'])
-                ->mapWithKeys(function (Territory $province) use ($articles, $provinceTexts) {
+                ->mapWithKeys(function (Territory $province) use ($tree, $provinceTexts) {
                     [$articleId, $description] = $provinceTexts[$province->id] ?? [
                         null,
                         "Die Provinz {$province->name} gehört zum Kaiserreich. Im Kompendium erfährst Du mehr über die Provinzen und ihre Gliederung.",
@@ -48,21 +45,20 @@ class CharacterBackgroundRepository
                     return [$province->id => [
                         'name' => $province->name,
                         'description' => $description,
-                        'url' => $this->articleUrl($articles, $articleId, 42),
-                    ]];
+                    ] + $this->articleLink($tree, $articleId, 42)];
                 }),
         ];
     }
 
-    private function articleUrl(Collection $articles, ?int $articleId, int $overviewId, bool $includeStub = false): string
+    private function articleLink(PageTree $tree, ?int $articleId, int $overviewId): array
     {
-        $article = $articles->get($articleId);
-        if (! $article || (! $includeStub && ! $article->hasArticleText()) || ! $this->permissions->allows('show', $article)) {
-            $article = $articles->get($overviewId);
+        foreach ([$articleId, $overviewId] as $id) {
+            $page = $id === null ? null : $tree->find($id);
+            if ($page && $tree->isPublished($page)) {
+                return ['url' => $page->libraryUrl(), 'link_label' => $page->name.' in der Bibliothek'];
+            }
         }
 
-        return $article && $this->permissions->allows('show', $article)
-            ? route('encyclopedia.view', $article)
-            : route('encyclopedia');
+        return ['url' => route('library.index'), 'link_label' => 'Zur Bibliothek'];
     }
 }

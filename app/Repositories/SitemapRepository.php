@@ -4,15 +4,14 @@ namespace App\Repositories;
 
 use App\Models\Board\Board;
 use App\Models\Board\Thread;
-use App\Models\Encyclopedia\Page;
-use App\Services\PermissionService;
+use App\Repositories\Library\PageRepository;
 use App\Support\Seo;
 use Generator;
 use Illuminate\Support\Facades\Gate;
 
 class SitemapRepository
 {
-    public function __construct(private PermissionService $permissions) {}
+    public function __construct(private PageRepository $pages) {}
 
     public function urls(): Generator
     {
@@ -20,10 +19,8 @@ class SitemapRepository
             yield Seo::url($route);
         }
 
-        foreach (Page::query()->where('activated', 1)->lazyById() as $article) {
-            if ($article->hasArticleText() && $this->permissions->checkAsGuest('show', $article) !== 0) {
-                yield Seo::url('encyclopedia.view', $article);
-            }
+        foreach ($this->pages->tree(null)->publishedPages() as $page) {
+            yield Seo::url('library.view', $page->libraryParameters());
         }
 
         $boards = Board::query()->get(['id', 'parent_id'])->keyBy('id');

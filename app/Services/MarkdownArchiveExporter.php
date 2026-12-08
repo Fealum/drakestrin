@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Board\Board;
 use App\Models\Board\Post;
 use App\Models\Board\Thread as ForumThread;
-use App\Models\Encyclopedia\Page;
+use App\Models\Library\Page;
 use App\Services\Board\PostMarkdownRenderer;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;

@@ -10,7 +10,7 @@ use App\Http\Controllers\CompanySiteController;
 use App\Http\Controllers\CompanySiteHistoryController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DictionaryController;
-use App\Http\Controllers\EncyclopediaController;
+use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\LegacyForumController;
@@ -36,6 +36,7 @@ use App\Http\Middleware\ProcessThreadNotifications;
 use App\Http\Middleware\RenderPostComposer;
 use App\Http\Middleware\TrackOnline;
 use App\Http\Middleware\VerifyCsrfToken;
+use App\Support\LibrarySlug;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -237,13 +238,29 @@ Route::controller(CompanySiteController::class)->group(function () {
     Route::delete('/company/{company}/sites/{site}', 'destroy')->name('company.site.destroy');
 });
 
-Route::controller(EncyclopediaController::class)->group(function () {
-    Route::get('/encyclopedia', 'index')->name('encyclopedia');
-    Route::get('/encyclopedia/view/{page}', 'view')->name('encyclopedia.view');
-    Route::match(['get', 'post'], '/encyclopedia/create/{page}', 'create')->name('encyclopedia.create');
-    Route::match(['get', 'post'], '/encyclopedia/edit/{page}', 'edit')->name('encyclopedia.edit');
-    Route::match(['get', 'post'], '/encyclopedia/delete/{page}', 'delete')->name('encyclopedia.delete');
+Route::controller(LibraryController::class)->prefix('bibliothek')->group(function () {
+    Route::get('/', 'index')->name('library.index');
+    Route::get('/_buecher/neu', 'createBook')->name('library.book.create');
+    Route::post('/_buecher/neu', 'store')->name('library.book.store');
+    Route::get('/_slug/vorschlag', 'suggestSlug')->name('library.slug.suggest')->withoutMiddleware(TrackOnline::class);
+
+    Route::prefix('_seiten')->where(['page' => LibrarySlug::PATTERN])->group(function () {
+        Route::get('/{page}/neu', 'create')->name('library.create');
+        Route::post('/{page}/neu', 'store')->name('library.store');
+        Route::get('/{page}/bearbeiten', 'edit')->name('library.edit');
+        Route::patch('/{page}/reihenfolge', 'reorder')->name('library.reorder');
+        Route::patch('/{page}', 'update')->name('library.update');
+        Route::get('/{page}/loeschen', 'delete')->name('library.delete');
+        Route::delete('/{page}', 'destroy')->name('library.destroy');
+    });
+
+    Route::get('/{book}/{article?}', 'view')->name('library.view')
+        ->where(['book' => LibrarySlug::PATTERN, 'article' => LibrarySlug::PATTERN]);
 });
+
+Route::get('/encyclopedia', fn () => to_route('library.index', status: 301))->name('library.legacy.index');
+Route::get('/encyclopedia/view/{page:id}', [LibraryController::class, 'legacyView'])
+    ->whereNumber('page')->name('library.legacy.view');
 
 Route::controller(DictionaryController::class)->group(function () {
     Route::get('/dictionary', 'index')->name('dictionary');

@@ -1,4 +1,6 @@
+	@use('App\Repositories\Library\PageRepository')
 	@use('App\Services\Notifications\CurrentPushDevice')
+	@php($onlineLibrary = null)
 	@use('App\Services\Notifications\WebPushConfiguration')
 	@php($pushDevice = app(CurrentPushDevice::class))
 	@php($pushDeviceId = $pushDevice->id(request()))
@@ -90,16 +92,22 @@
 		Kontor, Arbeit zuweisen
 		@elseif ($value->route === 'company.stop_labour')
 		Kontor, Arbeit beenden
-		@elseif ($value->route === 'encyclopedia')
-		<a href="{{ route($value->route) }}">Kompendium</a>
-		@elseif ($value->route === 'encyclopedia.view')
-		Kompendium, »<a href="{{ route($value->route, $value->locateable) }}">{{ $value->locateable->name }}</a>«
-		@elseif ($value->route === 'encyclopedia.create')
-		Kompendiumsseite erstellen
-		@elseif ($value->route === 'encyclopedia.edit')
-		»<a href="{{ route($value->route, $value->locateable) }}">{{ $value->locateable->name }}</a>« bearbeiten
-		@elseif ($value->route === 'encyclopedia.delete')
-		»<a href="{{ route($value->route, $value->locateable) }}">{{ $value->locateable->name }}</a>« löschen
+		@elseif (in_array($value->route, ['library.index', 'encyclopedia'], true))
+		<a href="{{ route('library.index') }}">Bibliothek</a>
+		@elseif (in_array($value->route, ['library.view', 'encyclopedia.view'], true))
+		@php($onlineLibrary ??= app(PageRepository::class)->tree(auth()->user()))
+		@php($onlinePage = $value->locateable ? $onlineLibrary->find($value->locateable->id) : null)
+		@if ($onlinePage && $onlineLibrary->isPublished($onlinePage))
+		Bibliothek, »<a href="{{ $onlinePage->libraryUrl() }}">{{ $onlinePage->name }}</a>«
+		@else
+		<a href="{{ route('library.index') }}">Bibliothek</a>
+		@endif
+		@elseif (in_array($value->route, ['library.create', 'library.book.create'], true))
+		Bibliothek, Seite anlegen
+		@elseif ($value->route === 'library.edit')
+		Bibliothek, Seite bearbeiten
+		@elseif ($value->route === 'library.delete')
+		Bibliothek, Seite löschen
 		@elseif ($value->route === 'dictionary' || $value->route === 'dictionary.viewall')
 		<a href="{{ route('dictionary') }}">Diktionar</a>
 		@elseif ($value->route === 'dictionary.view')

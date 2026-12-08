@@ -1,0 +1,46 @@
+@layer pages {
+    .library-order {
+        max-inline-size: 40rem;
+        margin-block: 0.75rem;
+    }
+
+    .library-order > summary {
+        color: var(--color-link);
+        cursor: pointer;
+    }
+
+    .library-order-list {
+        margin-block: 0.5rem;
+        padding-inline-start: 1.75rem;
+    }
+
+    .library-order-list > li {
+        padding: 0.25rem 0.5rem;
+        border-block-end: 1px solid var(--toolbar-border);
+    }
+
+    .library-order-list > li:target {
+        background: var(--color-link-hover);
+    }
+
+    .library-order-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .library-order-row form {
+        display: flex;
+        flex: none;
+    }
+
+    .library-order-row .icon-action {
+        --icon-action-size: 2rem;
+    }
+
+    .library-order-row .icon-action:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+}

@@ -14,7 +14,7 @@
                 <div class="background-picker-description">
                     <p id="{{ $id }}-description">{{ $choice['description'] }}</p>
                     @isset($choice['url'])
-                        <a href="{{ $choice['url'] }}" aria-label="{{ $choice['name'] }} im Kompendium">Im Kompendium lesen</a>
+                        <a href="{{ $choice['url'] }}" aria-label="{{ $choice['link_label'] }}">In der Bibliothek lesen</a>
                     @endisset
                 </div>
             @endisset

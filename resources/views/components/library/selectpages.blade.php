@@ -10,7 +10,7 @@
         @endfor
         {{ $page->name }}
     </option>
-    @if ($page->children && $page->id !== $obj->id)
-    <x-encyclopedia.selectpages :pages="$page->children" :level="$level + 1" :obj="$obj"/>
+    @if ($page->id !== $obj->id)
+    <x-library.selectpages :pages="$tree->visibleChildren($page)" :tree="$tree" :level="$level + 1" :obj="$obj"/>
     @endif
 @endforeach

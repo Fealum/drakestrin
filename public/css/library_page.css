@@ -1,16 +1,17 @@
 @layer pages {
-.encyclopedia-article {
+.library-article {
 	max-inline-size: var(--reading-width);
 	padding-block-start: .5rem;
 }
 
-.encyclopedia-subpages h2 {
+.library-subpages h2 {
 	margin: 0;
 	padding-block-start: 1rem;
 	font: italic 1.25rem/1.875rem var(--font-reading);
 }
 
-.stub {
-	opacity: 0.5;
+.library-draft {
+	margin-inline-start: .25em;
+	font: .875rem/1.3 var(--font-interface);
 }
 }

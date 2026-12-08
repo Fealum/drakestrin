@@ -7,7 +7,7 @@
                 <p>Erschaffe einen Charakter, führe ein anderes Leben und sieh, wohin es Dich führt. Erfahrung ist nicht vonnöten: die spannendsten Geschichten schreibt ohnehin die Neugierde.</p>
                 <p class="entry-actions index-actions">
                     <a class="button button--primary" href="{{ route('register') }}">Teil dieser Welt werden</a>
-                    <a class="button" href="{{ route('encyclopedia') }}">Das Kaiserreich entdecken</a>
+                    <a class="button" href="{{ route('library.index') }}">Das Kaiserreich entdecken</a>
                 </p>
             </div>
             <img class="index-welcome-art" src="{{ \App\Support\PublicAsset::url('images/wanderer.svg') }}" alt="Holzschnitt eines Wanderers mit Hut und Wanderstab" width="409" height="477">
@@ -45,7 +45,7 @@
                 @endif
                 @if ($articleTeaser)
                     <section id="index-article" aria-label="Aus dem Kompendium">
-                        <h3 class="index-card-title"><a href="{{ route('encyclopedia.view', $articleTeaser->page) }}">{{ $articleTeaser->page->title }}</a></h3>
+                        <h3 class="index-card-title"><a href="{{ $articleTeaser->page->libraryUrl() }}">{{ $articleTeaser->page->title }}</a></h3>
                         <p>{{ $articleTeaser->text }}</p>
                     </section>
                 @endif

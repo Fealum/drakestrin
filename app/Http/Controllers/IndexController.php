@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Board\Post;
 use App\Models\Dictionary\Word;
-use App\Repositories\Encyclopedia\ArticleTeaserRepository;
+use App\Repositories\Library\ArticleTeaserRepository;
 use App\Repositories\Territory\FiefRepository;
 use App\Repositories\User\MemberDashboardRepository;
 use Illuminate\Http\Request;

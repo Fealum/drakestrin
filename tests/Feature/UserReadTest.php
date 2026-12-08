@@ -224,11 +224,12 @@ class UserReadTest extends TestCase
         $form->assertSee('type="radio" id="people_key-menschen"', false);
         $form->assertSee('type="radio" id="origin_territory_id-5"', false);
         $form->assertDontSee('value="thisz"', false);
-        $form->assertSee('/encyclopedia/view/106', false);
-        $form->assertSee('/encyclopedia/view/107', false);
-        $form->assertSee('/encyclopedia/view/108', false);
-        $form->assertSee('/encyclopedia/view/109', false);
-        $form->assertSee('Pisar im Kompendium');
+        $form->assertSee('/menschen"', false);
+        $form->assertSee('/elfen"', false);
+        $form->assertDontSee('/elben"', false);
+        $form->assertDontSee('/zwerge"', false);
+        $form->assertSee('Bevölkerung und Völker in der Bibliothek');
+        $form->assertSee('Pisar in der Bibliothek');
 
         $this->from('/user/createcharacter/'.$this->userId)
             ->post('/user/createcharacter/'.$this->userId, ['name' => $this->prefix.'_new_character', 'people_key' => 'orks'])

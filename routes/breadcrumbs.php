@@ -16,7 +16,7 @@ use App\Models\Dictionary\Word;
 use App\Models\Economy\Company;
 use App\Models\Economy\CompanySite;
 use App\Models\Economy\CompanyWorker;
-use App\Models\Encyclopedia\Page;
+use App\Models\Library\Page;
 use App\Models\Territory\Location;
 use App\Models\Territory\Settlement;
 use App\Models\Territory\Territory;
@@ -299,34 +299,39 @@ Breadcrumbs::for('post.ip', function (BreadcrumbTrail $trail, Post $post) {
     $trail->push('IP-Adresse', route('post.ip', $post->id));
 });
 
-Breadcrumbs::for('encyclopedia', function (BreadcrumbTrail $trail) {
+Breadcrumbs::for('library.index', function (BreadcrumbTrail $trail) {
     $trail->parent('index');
-    $trail->push('Kompendium', route('encyclopedia'));
+    $trail->push('Bibliothek', route('library.index'));
 });
 
-Breadcrumbs::for('encyclopedia.view', function (BreadcrumbTrail $trail, Page $page) {
+Breadcrumbs::for('library.view', function (BreadcrumbTrail $trail, Page $page) {
     if ($page->parent) {
-        $trail->parent('encyclopedia.view', $page->parent);
+        $trail->parent('library.view', $page->parent);
     } else {
-        $trail->parent('encyclopedia');
+        $trail->parent('library.index');
     }
 
-    $trail->push($page->name, route('encyclopedia.view', $page->id));
+    $trail->push($page->name, $page->libraryUrl());
 });
 
-Breadcrumbs::for('encyclopedia.create', function (BreadcrumbTrail $trail, Page $page) {
-    $trail->parent('encyclopedia.view', $page);
-    $trail->push('Unterseite anlegen', route('encyclopedia.create', $page->id));
+Breadcrumbs::for('library.book.create', function (BreadcrumbTrail $trail) {
+    $trail->parent('library.index');
+    $trail->push('Buch anlegen', route('library.book.create'));
 });
 
-Breadcrumbs::for('encyclopedia.edit', function (BreadcrumbTrail $trail, Page $page) {
-    $trail->parent('encyclopedia.view', $page);
-    $trail->push('Seite bearbeiten', route('encyclopedia.edit', $page->id));
+Breadcrumbs::for('library.create', function (BreadcrumbTrail $trail, Page $page) {
+    $trail->parent('library.view', $page);
+    $trail->push('Unterseite anlegen', route('library.create', $page));
 });
 
-Breadcrumbs::for('encyclopedia.delete', function (BreadcrumbTrail $trail, Page $page) {
-    $trail->parent('encyclopedia.view', $page);
-    $trail->push('Seite löschen', route('encyclopedia.delete', $page->id));
+Breadcrumbs::for('library.edit', function (BreadcrumbTrail $trail, Page $page) {
+    $trail->parent('library.view', $page);
+    $trail->push('Seite bearbeiten', route('library.edit', $page));
+});
+
+Breadcrumbs::for('library.delete', function (BreadcrumbTrail $trail, Page $page) {
+    $trail->parent('library.view', $page);
+    $trail->push('Seite löschen', route('library.delete', $page));
 });
 
 Breadcrumbs::for('dictionary', function (BreadcrumbTrail $trail) {

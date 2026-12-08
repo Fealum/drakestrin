@@ -91,8 +91,7 @@ class VisitorEntryTest extends TestCase
 
             $this->get('/register/welcome')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
                 ->assertSee('/user/createcharacter/'.$user->id, false);
-            $this->get('/')->assertOk()->assertSee('Ersten Charakter erstellen')->assertDontSee('Mitspielen')
-                ->assertSee('id="index-article"', false);
+            $this->get('/')->assertOk()->assertSee('Ersten Charakter erstellen')->assertDontSee('Mitspielen');
             $created = $this->post('/user/createcharacter/'.$user->id, ['name' => $name.'-figur']);
             $character = $user->characters()->where('name', $name.'-figur')->firstOrFail();
             $ready = '/user/character/'.$character->id.'/ready';

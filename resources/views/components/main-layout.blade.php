@@ -63,7 +63,7 @@
 		<a id="nav-open" href="#nav" aria-label="Hauptnavigation öffnen" data-disclosure>Zur Navigation</a>
 		<nav id="nav" aria-label="Hauptnavigation">
 			<ul role="list">
-				<li><a href="{{ route('encyclopedia') }}">Kompendium</a></li>
+				<li><a href="{{ route('library.index') }}">Bibliothek</a></li>
 				<li><a href="{{ route('board') }}">Forum</a></li>
 				<li><a href="{{ route('user') }}">Mitglieder</a></li> 
 				<li><a href="{{ route('territory') }}">Atlas</a></li>

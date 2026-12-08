@@ -719,7 +719,7 @@ class ForumModelTest extends TestCase
         $this->assertFileDoesNotExist($path);
     }
 
-    public function test_markdown_exporter_writes_board_and_encyclopedia_zip(): void
+    public function test_markdown_exporter_writes_board_and_library_zip(): void
     {
         $this->actingAs(User::findOrFail($this->userId));
 
